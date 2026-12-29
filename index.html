@@ -1,0 +1,1754 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#176655">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23176655' width='40' height='40' rx='12'/%3E%3Cpath fill='%23fffdf2' d='M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z'/%3E%3C/svg%3E">
+  <title>温书 · 同学复习室</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-4O2+EHoC+yEM8GDh4EE0jMxPHkVpJGdt0z9ZgjpLxsg='; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <style>:root{--ink:#193d35;--jade:#155e4e;--soft:#e6f1ea;--muted:#597068;--line:#dce5df;color:var(--ink);background:#f6f7f2;font:16px/1.75 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body,h1,h2,h3,p,figure,blockquote{margin:0}
+h1,h2,h3,strong,b{font-weight:650;line-height:1.45}
+h1{font-size:clamp(25px,2.25vw,34px);letter-spacing:.01em}
+h2{font-size:20px}
+body{overflow-wrap:anywhere}
+.small,small,.badge,.chip{font-size:14px}
+.muted,small,.badge{color:var(--muted)}
+button,input,select,textarea,a{max-width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 14px;color:inherit;font:inherit;line-height:1.5;background:#fff}
+button,select,a,summary{cursor:pointer}
+button,a{font-weight:550;font-size:14px;gap:6px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button:hover:not(:disabled),a:hover{background:#eef8f1;border-color:#98b8ac;color:#145c49}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:3px solid #d5a439;outline-offset:2px}
+::selection,mark{background:#fbe1a0;color:var(--ink)}
+.wrap{width:min(1170px,92%);margin-inline:auto}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.stack,#reader{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.card,.hit{background:#fff;border:1px solid var(--line);border-radius:15px;padding:24px}
+.primary{background:var(--jade);color:#fff;border-color:transparent}
+.primary:hover:not(:disabled){background:#0d5546;color:white}
+.soft,.chip{color:var(--jade);background:var(--soft);border-color:transparent}
+.ghost{background:none;color:var(--jade);border:0}
+textarea,input{width:100%}
+textarea{line-height:1.8;resize:vertical;display:block}
+input::placeholder,textarea::placeholder{color:#71817b}
+header{background:#fff;border-bottom:1px solid var(--line)}
+header>.wrap{min-height:70px;padding-block:11px}
+.brand{color:#184f43;font-size:22px;letter-spacing:.06em;font-weight:700}
+.room{border-left:1px solid var(--line);padding-left:14px;margin-left:3px;font-size:15px;color:#46645a}
+#logout{margin-left:auto}
+#status{margin-top:12vh;text-align:center}
+#login{margin:clamp(24px,7vh,85px) auto;width:min(438px,92%);padding:0 34px 28px;box-shadow:0 18px 50px #25453813;overflow:hidden;border-radius:23px}
+body:has(#login:not([hidden])){min-height:100dvh;background:radial-gradient(ellipse at 11% 7%,#dcece2,transparent 62%),radial-gradient(ellipse at 92% 86%,#f8eed6,transparent 52%),#f8f8f3}
+.art{position:relative;margin:0 -34px 28px}
+.land{display:block;width:100%;height:auto}
+.book{position:absolute;bottom:0;left:50%;transform:translate(-50%,10%);width:39%;height:auto;filter:drop-shadow(0 7px 3px #2749361c)}
+.art-def{position:absolute}
+.code-field{position:relative}
+#reveal{position:absolute;right:4px;top:4px;padding:9px;color:var(--muted);border:0}
+#reveal .symbol{width:21px;height:21px}
+#code{padding-right:52px}
+.safe{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:18px}
+#login h1{text-align:center;font-size:26px}
+#login p{text-align:center;margin:9px 0 23px}
+#login label{display:block;font-size:15px;font-weight:600;margin-bottom:7px}
+#code,#enter{padding-block:12px}
+#enter{width:100%;font-size:16px}
+#login label[for=personal]{margin-top:13px}
+#personal{width:100%;margin-bottom:7px;font-size:16px}
+#extras[hidden]{display:none}
+.notebook{margin-top:14px;font-size:14px;color:#426357}
+.notebook summary{font-size:14px;cursor:pointer}
+.notebook[open] summary{margin-bottom:13px}
+.notebook input{margin-bottom:9px;width:100%}
+#login #error{color:#a24e31;font-size:14px;margin:9px 0;min-height:8px}
+.intro{margin:22px 0;position:relative;isolation:isolate;overflow:hidden;background:#e6f0e9;border-radius:18px;padding:22px 24px}
+.intro .land{position:absolute;right:0;bottom:0;width:auto;height:100%;mask-image:linear-gradient(90deg,transparent,#000 36%);z-index:-1}
+.course-title{gap:7px 18px;max-width:80%}
+#totals{font-weight:550;color:#466e5e;font-variant-numeric:tabular-nums}
+#types:not(:empty){margin-top:12px}
+#types{max-width:76%}
+#types .chip{border-radius:6px;background:#ffffffeb}
+
+#types{gap:7px}
+.chip{border-radius:8px;padding:2px 10px}
+.layout{display:grid;grid-template-columns:minmax(250px,25%) 1fr;gap:26px;align-items:start;margin-bottom:50px}
+aside{position:sticky;top:14px;max-height:calc(100dvh - 28px);overflow:auto;display:grid;gap:14px}
+aside p{padding-inline:7px}
+.search{background:#fff;border:1px solid var(--line);border-radius:11px;padding-inline:13px;color:var(--muted)}
+.search input{border:0;background:transparent;flex:1;padding-inline:0;color:var(--ink)}
+nav.card{padding:12px}
+nav h2{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);padding:7px 12px 11px}
+nav button{justify-content:space-between;text-align:left;display:flex;width:100%;border:0;font-size:15px;padding:12px}
+nav button[aria-current=true]{background:var(--soft);color:var(--jade);font-weight:650}
+#choose{display:none}
+.toolbar{justify-content:space-between;margin-bottom:14px;min-height:44px}
+#tabs{gap:clamp(6px,2.2vw,32px);width:100%;border-bottom:1px solid #cedbd3}
+#tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;background:none;padding:10px 4px 11px;min-height:40px;font-size:16px;color:var(--muted)}
+#tabs button[aria-pressed=true]{border-bottom-color:var(--jade);font-weight:650;color:var(--jade)}
+#stored:empty{display:none}
+#stored{padding:3px 0;gap:14px}
+progress{height:7px;width:112px;background:#dde7df;color:var(--jade);border:0;border-radius:5px;overflow:hidden}
+progress::-webkit-progress-bar{background:#dde7df}
+progress::-webkit-progress-value{background:var(--jade);border-radius:5px}
+progress::-moz-progress-bar{background:var(--jade)}
+#reader{gap:12px;scroll-margin-top:12px}
+.card.question{padding:0;scroll-margin-top:12px;overflow:hidden}
+.question>summary{padding:18px 21px;display:flex;align-items:baseline;gap:14px}
+.question>summary:hover{background:#f8fbf8}
+.num{font-weight:650;font-variant-numeric:tabular-nums;color:var(--jade);background:var(--soft);padding:3px 9px;border-radius:8px;font-size:15px;flex:none}
+.statement{flex:1;white-space:pre-wrap;line-height:1.95}
+.question:not([open]) .statement{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.question[open]{border-color:#96b6a9;padding:0 22px 19px}
+.question[open]>summary{margin:0 -22px 16px;border-bottom:1px solid var(--line)}
+.badge{display:flex;align-items:center;gap:5px;flex:none;color:var(--jade);font-weight:550}
+.badge .symbol{width:16px;height:16px}
+.question[open] .num{color:#76521b;background:#fff1d4}
+.question[open]>summary{background:#f6faf7}
+.question>summary:hover{background:#f0f7f2}
+.question>summary:focus-visible{outline-offset:-3px}
+.card.question{border-color:#dce4dc}
+.statement table,.prose table{width:100%;table-layout:fixed;font-size:15px;white-space:normal;margin:10px 0 15px;border-spacing:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
+th{background:#dfede6;font-weight:650;line-height:1.45}
+th,td{padding:8px 6px;border-bottom:1px solid #e6ede7}
+tbody tr:nth-child(odd){background:#fff}
+tbody tr:nth-child(even){background:#f4f8f4}
+tbody tr:last-child td{border-bottom:none}
+
+.question[open] .badge{display:none}
+.question .between{margin:19px 0 8px}
+.ref{background:#f4f8f5;border-radius:11px;padding:13px 16px}
+.question .ref{margin-top:14px}
+.ref summary{color:var(--jade);font-size:15px;font-weight:600}
+.ref summary::marker{content:''}
+.ref[open] summary{margin-bottom:12px}
+.ref li{margin-bottom:10px}
+.prose{font-size:16px;line-height:1.95;white-space:pre-wrap}
+#original{margin-top:13px}
+.pager{justify-content:center;margin:0 0 15px}
+.pager input{width:72px;padding-inline:4px;text-align:center}
+.picture{width:100%;padding:0;overflow:hidden;cursor:zoom-in}
+img{width:100%;display:block}
+.hit{display:block;text-align:left;font-size:16px;line-height:1.85;font-weight:400;padding:15px 20px}
+.hit strong{font-size:14px;display:block;color:var(--jade);margin-bottom:6px}
+body:has(dialog[open]){overflow:hidden}
+dialog{width:min(780px,94vw);max-width:100%;max-height:95dvh;color:inherit;padding:0;border:0;border-radius:17px}
+dialog:has(.zoomer){width:min(1350px,96vw)}
+dialog::backdrop{background:#12292394}
+.bar{justify-content:space-between;border-bottom:1px solid var(--line);padding:13px 22px}
+.bar h2{flex:1;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dialog-body{max-height:calc(94dvh - 72px);padding:22px;overflow:auto;overscroll-behavior:contain}
+.zoomer{margin-top:10px;overflow:auto;max-height:calc(94dvh - 175px)}
+.zoom2{width:200%}.zoom3{width:300%}.zoom4{width:400%}
+blockquote,.reference,.user{padding:14px 17px;background:#f1f6f2;border-radius:11px;white-space:pre-wrap}
+blockquote,.reference{max-height:205px;overflow:auto}
+#pick,#toast{position:fixed;z-index:4;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);box-shadow:0 5px 22px #23413526}
+#toast{background:#233933;color:white;border-radius:10px;width:max-content;max-width:90%;padding:10px 16px;font-size:15px}
+#course footer{display:none}
+.symbol{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.chapter-score{font-size:14px;color:var(--muted);font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lesson .picture img{display:block}
+.lesson .picture{background:#f3f5f2}
+.lesson>.row:not(.pager){margin-block:8px}
+.lesson>.row>strong{margin-right:auto}
+.picture:focus-visible{outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ button,a,.question{transition:background-color .15s,color .15s,border-color .15s}
+ dialog[open]{animation:enter .15s ease-out}
+ @keyframes enter{from{transform:translateY(6px);opacity:.35}}
+}
+@media(max-width:840px){
+ .layout{grid-template-columns:100%;gap:14px}
+ aside{position:static;max-height:none;overflow:visible;gap:10px}
+ nav{display:none}
+ #choose{display:block;width:100%;font-weight:600;color:var(--jade)}
+ .intro{padding:16px 18px;margin:16px 0}
+ .intro .land{height:100%;opacity:.82;mask-image:linear-gradient(90deg,transparent 15%,#000 62%)}
+ .device{display:none}
+ #course footer{display:block;text-align:center}
+ aside{grid-template-columns:1.1fr 1fr}
+ #choose{grid-row:1}
+ .layout{gap:9px}
+ .aside p{padding:0}
+ .toolbar{margin-bottom:9px}
+}
+@media(max-width:550px){
+ .wrap{width:calc(100% - 26px)}
+ header>.wrap{min-height:60px;padding-block:6px}
+ .brand{font-size:19px;gap:6px}
+ .brand svg{width:31px;height:31px}
+ .room{padding-left:10px;font-size:14px}
+ #tabs{justify-content:space-between;gap:2px}
+ #tabs button{flex:1;flex-direction:column;gap:4px;padding:8px 1px 6px;font-size:14px;white-space:nowrap}
+ #tabs .symbol{width:20px;height:20px}
+ .intro{padding:13px 14px;margin:12px 0;border-radius:14px}
+ .intro .land{height:93px;right:-32px;mask-image:linear-gradient(90deg,transparent 25%,#000 83%);opacity:.73}
+ .course-title{max-width:100%;gap:5px 12px}
+ #totals{font-weight:600}
+ #types{gap:5px;max-width:100%}
+ #types:not(:empty){margin-top:7px}
+ #types .chip{padding:1px 6px}
+ #types>.muted{display:none}
+ aside{grid-template-columns:minmax(0,1fr);gap:8px}
+ .search{grid-row:1}
+ aside #choose{grid-row:2}
+ .search input{padding-block:8px}
+ .toolbar{gap:9px}
+ #stored{width:100%;justify-content:space-between}
+ .lesson.card{padding:12px}
+ .question>summary>.badge{gap:3px}
+ .statement table,.prose table{font-size:14px}
+ td,th{padding:7px 3px}
+ #stored:empty{display:none}
+ .card,.hit{padding:15px}
+ .question>summary{padding:14px;gap:9px}
+ .question[open]{padding:0 14px 14px}
+ .question[open]>summary{margin:0 -14px 13px;display:block}
+ .question[open] .num{margin-right:9px}
+ .num{padding:3px 6px;font-size:14px}
+ .question .between{gap:4px}
+ .pager,.zoomer+.row{gap:5px}
+ .pager input{width:54px}
+ .pager button,#dialog-body>.row button{padding:8px}
+ .pager span{font-size:14px}
+ .bar{padding:9px 14px}
+ #dialog-body{padding:14px}
+ dialog{width:96vw}
+ .stack{gap:12px}
+ .row:has(select) select{max-width:100%}
+ #login{padding:0 23px 22px}
+ .art{margin:0 -23px 22px}
+}
+
+.related{border-top:1px solid var(--line);padding-top:13px}
+.clipped{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:7px 0}
+.related .ghost{margin-top:7px}
+@media(max-width:375px){.pager{flex-wrap:wrap}.pager input{width:45px}.pager button{padding:8px 6px}}
+
+#models{margin-left:auto;color:var(--jade);background:var(--soft)}
+#models:not([hidden])+#logout{margin-left:0}
+#dialog-body form label{display:grid;gap:5px}
+#dialog-body form label input{width:100%}
+@media(max-width:640px){
+ header:has(#models:not([hidden])) .room{display:none}
+ #models{padding-inline:10px}
+ #logout{padding-inline:6px}
+}
+.grade-button{margin-top:10px}
+.stack>.grade-button{margin-top:0;justify-self:start}
+.ref .row{margin-top:12px}
+#dialog-body .stack:empty{display:none}
+@media(max-width:550px){
+ #tabs button{padding-inline:0}
+ #tabs button[data-view=quiz]{flex:1.2}
+ .card.stack,.ref{min-width:0}
+}
+
+#answers{margin-top:25px}
+#answers h3{margin:0;font-size:18px}
+#answers article{scroll-margin-top:12px}
+
+.ws-ink-frame{position:relative}
+.ws-ink-frame.ppt-text{container-type:inline-size;overflow:hidden}
+.ws-ink-frame.ppt-text>.prose{font-size:3.5cqw;line-height:1.9;padding:3cqw;margin:0;overflow-wrap:anywhere}
+.ws-ink-frame>.ws-ink-pad{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.ws-ink-frame>.ws-ink-pad.is-active{pointer-events:auto;touch-action:pinch-zoom;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ws-ink-frame>.ws-ink-pad.is-eraser{cursor:cell}
+.ws-ink{background:#f7faf7;color:#224339;padding:7px 9px 4px;border:1px solid #dce8df;border-radius:15px;font:14px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;container-type:inline-size}
+.ws-ink-tools,.ws-ink-foot,.ws-ink-foot [role=group]{display:flex;gap:4px;align-items:center}
+.ws-ink-tools{justify-content:space-between;flex-wrap:wrap}
+.ws-ink button{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;background:transparent;min-height:42px;margin:0;padding:6px;gap:5px;border-radius:10px;color:#36574e;font-size:14px;line-height:1.35;cursor:pointer;touch-action:manipulation}
+.ws-ink-tools button{flex:1 1 auto;white-space:nowrap}
+.ws-ink button:focus-visible{outline:3px solid #d69733;outline-offset:1px}
+.ws-ink button:disabled{opacity:.4;cursor:default}
+.ws-ink button:hover:not(:disabled){background:#e9f2ec}
+.ws-ink-tools button[aria-pressed=true],.ws-ink-tools button[aria-pressed=true]:hover:not(:disabled){background:#176954;border-color:#176954;color:#fff;box-shadow:0 2px 4px #11473420}
+.ws-ink-tools [data-ink=clear]{color:#a04635}
+.ws-ink-foot{border-top:1px solid #e1e9e2;margin-top:5px;justify-content:space-between;padding-right:4px}
+.ws-ink-foot [role=group]{gap:0}
+.ws-ink-foot [role=status]{font-size:12px;text-align:right;color:#57736a;overflow-wrap:anywhere}
+.ws-ink-foot .ws-ink-error[role=status]{color:#a04635}
+.ws-ink-foot button{width:42px;border-radius:50%;padding:0}
+.ws-ink-foot button::before{display:block;content:"";height:19px;width:19px;border-radius:50%;background:#156653;box-shadow:inset 0 0 0 1px #1b393414}
+.ws-ink-foot [data-ink-color="1"]::before{background:#c73e36}
+.ws-ink-foot [data-ink-color="2"]::before{background:#3463be}
+.ws-ink-foot [data-ink-color="3"]::before{background:#f5bd18}
+.ws-ink-foot button[aria-pressed=true]::before{outline:2px solid #2d5849;outline-offset:3px}
+@container(max-width:470px){
+ .ws-ink-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ws-ink-tools button{padding-inline:1px;font-size:13px;gap:4px}
+ .ws-ink-foot{padding:0}
+ .ws-ink-foot button{width:40px}
+}
+@container(max-width:270px){
+ .ws-ink-foot{flex-direction:column;gap:0;padding-bottom:5px}
+ .ws-ink-tools button svg{display:none}
+}
+
+.wq{--q-ink:#113f36;--q-green:#11604e;--q-light:#ecf6f1;--q-border:#dbe5dd;display:grid;gap:18px;min-width:0;color:#1c322e;scroll-margin-top:94px}
+.wq .wq-card{background:#fffefa;border:1px solid var(--q-border);border-radius:20px;box-shadow:0 5px 24px #1f453707;padding:clamp(17px,3vw,32px);display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:16px;overflow-wrap:anywhere}
+.wq .wq-card:first-child{background:radial-gradient(ellipse 50% 70% at 100% 0%,#e9f4eb,transparent),#fffefa;border-top:3px solid var(--q-green)}
+.wq .wq-setup:first-child{background:#fffefa;border-top:1px solid var(--q-border);overflow:hidden}
+.wq .wq-banner{--inset:clamp(17px,3vw,32px);position:relative;isolation:isolate;margin:calc(-1 * var(--inset)) calc(-1 * var(--inset)) 1px;padding:24px var(--inset);background:linear-gradient(110deg,#e4f1e9,#f4f5e9);overflow:hidden}
+.wq .wq-banner .wq-head{justify-content:flex-start;margin-bottom:11px}
+.wq .wq-banner .wq-tag{background:#206350;color:white}
+.wq .wq-banner::before,.wq .wq-banner::after{content:"";position:absolute;z-index:-1}
+.wq .wq-banner::before{width:250px;height:250px;right:-69px;top:27px;border-radius:50%;background:#dfb35a55;box-shadow:-89px 61px 0 #8dbba855}
+.wq .wq-banner::after{right:58px;top:28px;width:83px;height:104px;border-radius:6px;background:linear-gradient(#fffefa 0 17%,transparent 17% 73%,#fffefa 73%),linear-gradient(90deg,#fffefa 18%,transparent 18% 80%,#fffefa 80%),repeating-linear-gradient(#fffefa 0 9px,#6ba08c 9px 11px);box-shadow:-8px 6px 0 #679884,-15px 11px 0 #155947,0 5px 20px #11473112;transform:rotate(14deg)}
+.wq h2,.wq h3,.wq p{margin:0}
+.wq h2{font:600 clamp(21px,2vw,28px)/1.48 "Songti SC","SimSun",serif;color:var(--q-ink)}
+.wq h3{font-size:15px;margin-top:5px}
+.wq .wq-head,.wq .wq-row,.wq .wq-model{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.wq .wq-head{justify-content:space-between;color:var(--q-green);white-space:pre-wrap}
+.wq .wq-tag{font-size:13px;padding:4px 11px;color:var(--q-green);background:#e0efe6;border-radius:9px;font-weight:600}
+.wq .wq-miss{background:#f8e8d9;color:#984a14}
+.wq .wq-note,.wq .wq-model,.wq .wq-error{font-size:14px;color:#5b7169;line-height:1.65}
+.wq .wq-model{display:flex;align-items:flex-start;flex-wrap:nowrap;cursor:pointer;color:var(--q-green)}
+.wq .wq-model input{height:18px;width:18px;margin:3px 0 0;flex:none;accent-color:var(--q-green)}
+.wq .wq-row input{width:185px;padding:10px 14px;max-width:100%;height:45px;font-size:16px;margin-left:8px;border:1px solid #cadcd1;border-radius:10px;color:var(--q-ink)}
+.wq .wq-error{color:#a43821}
+.wq .wq-error:empty,.wq [hidden]{display:none}
+.wq .wq-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(97px,1fr));gap:9px}
+.wq button{background:white;border-radius:12px;border:1px solid #c9dbd1;padding:10px 13px;font-size:15px;font-weight:500;min-height:44px;line-height:1.55;white-space:normal;color:var(--q-ink);cursor:pointer;justify-content:center}
+.wq .wq-types button{padding:12px 6px;gap:4px}
+.wq button:enabled:hover{background:var(--q-light);border-color:var(--q-green)}
+.wq button[aria-pressed=true]{color:var(--q-green);border-color:var(--q-green);box-shadow:inset 0 0 0 1px var(--q-green);font-weight:650;background:#e6f3ea}
+.wq .wq-types button[aria-pressed=true]::before{content:'✓';font-size:14px;padding-right:3px}
+.wq button.wq-main{border:0;background:var(--q-green);color:white;letter-spacing:.07em;padding:13px 20px;font-size:16px;font-weight:600}
+.wq button.wq-main:enabled:hover{background:#0b4739}
+.wq .wq-card textarea{font-size:16px;padding:14px;line-height:1.7;width:100%;min-width:0;resize:vertical;border-radius:12px;border:1px solid #c5d6cb}
+.wq .wq-stem,.wq .wq-answer p{font-size:16px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.wq .wq-answer{background:#f0f6f0;padding:16px;border-radius:13px;color:#264b40}
+.wq .wq-answer p{font-size:15px;margin-top:8px}
+.wq .wq-opt{display:block;text-align:left;padding:12px 18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.wq .wq-opt:disabled{opacity:1;cursor:default}
+.wq .wq-opt:disabled[aria-pressed=true]:not(.wq-correct){border-color:#ad532d;background:#fae8de;color:#9a4018;box-shadow:none}
+.wq .wq-correct{background:var(--q-light);border-color:var(--q-green)}
+@media(max-width:580px){
+ .wq .wq-banner{--inset:16px;padding-block:16px}
+ .wq .wq-banner::before{right:-166px;top:29px}
+ .wq .wq-banner::after{display:none}
+ .wq .wq-banner .wq-head{margin-bottom:7px}
+ .wq{gap:12px;scroll-margin-top:105px}
+ .wq .wq-card{gap:13px;border-radius:15px;padding:16px}
+ .wq .wq-types{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .wq .wq-types button{font-size:14px;padding:10px 1px;gap:0}
+ .wq .wq-types button[aria-pressed=true]::before{content:none}
+ .wq .wq-row input{flex:1;width:145px;min-width:125px;margin-left:0;padding:9px}
+ .wq .wq-head{gap:7px}
+ .wq .wq-note{font-size:13px}
+ .wq .wq-stem{font-size:16px}
+}
+
+#status {margin:12vh auto;padding:0 20px;max-width:570px;line-height:2}
+.savebar {margin:-5px 0 20px;font-size:14px;color:var(--muted);gap:8px}
+.savebar button {padding:6px 12px;color:var(--jade);min-height:39px}
+#save-state {margin-right:auto;display:flex;align-items:center;gap:8px}
+#save-state:before {content:'';background:#48816b;width:7px;height:7px;border-radius:50%}
+#volatile {color:#95502b;background:#fff0d8;border-radius:14px;padding:12px 18px;margin-bottom:18px}
+#login .safe {font-size:13px}
+#login summary {line-height:22px}
+#reader .ref[open],#dialog-body .ref[open] {padding:15px}
+#dialog-body .ref[open]>* {margin-bottom:10px}
+@media(max-width:540px){
+ #login{margin-top:22px}
+ .savebar {font-size:13px;margin:0 0 14px;gap:6px}
+ .savebar button {font-size:13px;padding:7px 9px}
+ #save-state {gap:5px}
+ .safe {text-align:center}
+}
+</style>
+</head>
+<body>
+  <svg class="art-def" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="mist" x2="1" y2=".3"><stop stop-color="#e8f2eb"/><stop offset="1" stop-color="#f8f4e7"/></linearGradient>
+      <linearGradient id="hills" x2="1" y2=".1"><stop stop-color="#e4efe7"/><stop offset="1" stop-color="#87b2a0"/></linearGradient>
+      <symbol viewBox="0 0 540 180" id="landscape">
+        <path fill="url(#mist)" d="M0 0h540v180H0z"/>
+        <circle cx="375" cy="70" r="37" fill="#e9bd70"/>
+        <path fill="#d4e5d9" d="M0 120Q41 99 87 111T200 86Q246 60 285 75L355 102Q395 117 460 54T540 43V180H0Z"/>
+        <path fill="url(#hills)" d="M0 138Q60 142 128 111T269 109Q311 121 339 110T401 86Q436 76 488 104T540 117V180H0Z"/>
+        <path fill="#f1f4eb" d="M0 141L151 127Q221 117 294 124T470 119L540 107V180H0Z"/>
+        <path fill="#9dbfae" d="M0 133Q111 94 184 121T292 141L235 143Q174 148 108 137T0 140Z"/>
+        <path fill="#508775" d="M540 79Q472 91 448 110T364 135L426 138L540 127Z"/>
+        <path fill="none" stroke="#97b4a6" stroke-linecap="round" d="M276 150h65m-9-7h34m-82 12h14m27 7h63m-27-12h13"/>
+        <path fill="#2e6a58" d="M540 117Q502 107 456 135T350 180H540Z"/>
+        <path fill="#23604f" d="M0 118Q40 115 110 146T247 180H0Z"/>
+        <path fill="none" stroke="#376e60" stroke-linecap="round" stroke-width="1.6" d="M267 45q8-3 15 5 5-9 13-9m12 19q6-2 10 3 3-6 9-7M246 62q5-1 8 3 3-5 8-5"/>
+        <g fill="#174f43">
+          <path d="M513 59l-10 23h5l-12 21h8l-14 21h19v18h6v-18h21l-15-21h8l-13-21h6Z"/>
+          <path d="M482 89l-8 18h4l-9 14h5l-11 15h16v11h5v-11h16l-12-15h6l-9-14h4Z"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+  <header><div class="wrap row">
+    <div class="brand row"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
+      <rect fill="#176655" width="40" height="40" rx="12"/>
+      <path fill="#fffdf2" d="M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z"/>
+      <path d="M19 13Q15 8 23 5q1 5-4 8" fill="#f6c872"/>
+    </svg>温书</div>
+    <span class="room">同学复习室</span>
+    <button id="logout" class="ghost" hidden>退出</button>
+  </div></header>
+  <div id="status" role="status">正在打开复习室…<br>若长时间停留在这里，请用系统浏览器打开此链接。</div>
+  <form id="login" class="card" hidden>
+    <div class="art" aria-hidden="true">
+      <svg class="land" viewBox="0 0 540 180"><use href="#landscape"/></svg>
+      <svg class="book" viewBox="0 0 190 106" width="190" height="106" fill="none">
+        
+        <path d="M41 63q23-16 54 4 28-21 55-4l19 24h-58q-16 13-32 0H21Z" fill="#196754"/>
+        <path d="M36 76V32q36-9 59 12 25-23 60-13v45q-33-10-60 6-27-16-59-6Z" fill="#fffdfa" stroke="#176655" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M95 44v38M48 45q16-3 34 5M48 57q16-3 34 5M107 51q16-9 34-7M107 62q16-8 26-7" stroke="#75a596" stroke-width="2" stroke-linecap="round"/>
+        <path d="M73 29q-13-7-10-20 13 1 10 20M77 28q2-13 13-13 0 12-13 13" fill="#509477"/>
+      </svg>
+    </div>
+    <h1>进入复习室</h1>
+    <p class="muted">输入分享者提供的口令，开始学习。</p>
+    <label for="code">课程口令</label>
+    <div class="code-field">
+      <input id="code" type="password" required autocomplete="off" maxlength="256" placeholder="输入课程口令">
+      <button type="button" id="reveal" aria-label="显示口令"></button>
+    </div>
+    <details class="notebook">
+      <summary>共用设备？设置本机识别码（选填）</summary>
+      <label for="notebook">本机识别码</label>
+      <input id="notebook" type="password" autocomplete="off" maxlength="80" placeholder="自行设置，以后输入同一个码">
+      <div class="small muted">留空使用此文件的默认记录。共用设备请各自设置不同的码，退出后再换人。此码无法找回，与线上账号无关。</div>
+    </details>
+    <p id="error" role="alert"></p>
+    <button id="enter" type="submit" class="primary">进入课程</button>
+    <div class="safe small muted">口令只在本机验证，不会上传</div>
+  </form>
+  <div id="course" class="wrap" hidden>
+    <div class="intro">
+      <svg class="land" viewBox="0 0 540 180" aria-hidden="true"><use href="#landscape"/></svg>
+      <div class="course-title row"><h1 id="name"></h1><span id="totals" class="small"></span></div>
+      <div id="types" class="row"></div>
+    </div>
+    <div class="row savebar">
+      <span id="save-state" role="status">记录仅存本机</span>
+      <button id="backup">导出记录</button><button id="recover">导入记录</button>
+      <input type="file" hidden id="record-file" accept=".wsbook,application/octet-stream">
+    </div>
+    <p id="volatile" role="alert" hidden>浏览器无法保存部分记录。请在关闭页面前导出备份。</p>
+    <div class="layout">
+      <aside>
+        <label class="search row">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>
+          <input id="query" type="search" aria-label="搜索题目和课件" placeholder="搜索题目和课件">
+        </label>
+        <nav class="card" id="chapters" aria-label="章节目录"></nav>
+        <select id="choose" aria-label="选择章节"></select>
+        <p class="muted small device">换设备前先导出记录。再次打开这个网址，用相同的本机识别码进入，再点「导入记录」。</p>
+      </aside>
+      <main>
+        <div class="toolbar row"><div class="row" id="tabs"></div><div id="stored" class="small muted row" role="status"></div></div>
+        <div id="reader"></div>
+      </main>
+      <footer class="muted small">换设备请先导出记录，再用相同的本机识别码导入。分享网址时请勿转发个人记录。</footer>
+    </div>
+  </div>
+  <button id="pick" class="primary" hidden>查找随课解析</button>
+  <dialog aria-labelledby="subject">
+    <div class="bar row"><h2 id="subject"></h2><button id="close">关闭</button></div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  
+  <script>/* Shared by the local desk and the password-protected reader. All local questions carry their source. */
+(()=>{
+ const types={choice:'选择题',true_false:'判断题',definition:'名词解释',short_answer:'简答题',calculation:'计算题'}
+ const list=Object.keys(types)
+ const shuffle=items=>{
+   const copy=[...items]
+   for(let i=copy.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]
+   }
+   return copy
+ }
+ const unique=arr=>Array.from(new Set(arr))
+ const clean=s=>String(s||'').replace(/\s/g,'')
+ // Keep hard line wraps within a bullet, never across slide headings or table rows.
+ const marker=/^(?:[\uE000-\uF8FF➢✓◆●•▫Ø①-⑳]+|[a-z][.)、]|\d+[、.]|[（(]\d+[)）]|p\s+)/
+ const definition=/^([\u4e00-\u9fffA-Z]{2,12}?)(?:（[^（）]{1,36}）)?([：:]|是指|指的是|就是|是|指(?!令|标|导|定|向|出|引|针)|又称|又叫)/
+ const weak=/^(?:宏观|微观|由于|部分$|当时损失$|核仁$|曲线$|经费指标|分析方法|价格$|弹性$|思考|案例|注意|含义|其中|举例|例如|比如|特点|图示|例题|结论|优点|缺点|说明|意义|核心|目的|问题|定义|重点|公式|方法|目标|假设|内容|原则|分类|主要|基本|工具|影响|本质|关系模型|数学模型|经济效益$|强制性$|效率与|短期农业|建立|能够|完善|健全|加强|优化|判断|采用|提升|提高|发展|扩大|减少|各种|常见|重效益|导致|研究|通过|根据|随着|因为|通常|属于|对于|如果|因此|第|从|其|这|它|如|对|应|在|若|以|按|即|将|把|是)|(?:本质上|具有|的核心|可以|通常|的目标|不仅|的实施主体|的根本|的研究对象)|(?:类|方面|如下|之间|所示|认为|特点|说明|的|又|为|与|和|或|由|将|都|不|则|中|所|也|要|还|就|后|及|可|的含义|的分类|的内容|的性质|的定义|的任务|的概念|的特征)$/
+ const technical=/(?:规律|关系|定理|理论|原则|原理|弹性|价值|数量|变化|变动|价格|成本|经济学|均衡|行业|性质|效益|功能|效用|供求|供给|需求|决策|费用|活动|博弈|损失|评价|分析|风险|行为|事故|保险|投入|投资|策略|安全|资金|管理|资源|制度|水平|系数|产品|生产|能力|方法|函数|责任|期限|程度|风险性|能量|效率|比率|价值量|比重|分析法|成本法|费用法|外部性|排他性|竞争性|外溢性|稀缺性|率|法|量|学)$/
+ function blocks(text){
+   const result=[]
+   for(const raw of String(text||'').split(/\r?\n/)){
+     const row=raw.trim()
+     const line=clean(row.replace(marker,'')).replace(/^定义：/,'')
+     if(!line || (row.split(/\s+/).length>=4 && !/[。；]/.test(row) && / (?:指|为)/.test(row)) || /^(?:§|目录|内部资料|谢谢|博弈论$|图\d|表\d|作业题|思考题|第.{1,4}章)/.test(line)){
+       result.push(''); continue
+     }
+     const prev=result.at(-1)
+     if(!prev || marker.test(row) || (/^[\u4e00-\u9fff]{2,10}$/.test(line) && prev.includes('分类：')) || /[。！？；]$/.test(prev) ||
+       (definition.test(line) && (!definition.test(prev) || /^(?:[^，。]{2,9})是指/.test(line))) || (prev.length<19 && !/[：，、是指为及与的和（]$/.test(prev) && !definition.test(prev))){
+       result.push(line)
+     }else result[result.length-1]+=line
+   }
+   return result.filter(Boolean)
+ }
+ function concepts(ch){
+   const best=new Map()
+   const titles=ch.groups.filter(g=>g.mode==='headings_only')
+   for(const page of ch.pages){
+     const raw=clean(page.text)
+     if(titles.some(g=>raw.includes(clean(g.title)) && g.items?.some(it=>raw.includes(clean(it.title)))))continue
+     const lines=blocks(page.text)
+     const term=lines.find(x=>/^[\u4e00-\u9fff]{2,10}关系$/.test(x))
+     const levels=lines.filter(x=>/^[宏微]观：.{10,65}。$/.test(x))
+     if(term && levels.length===2 && levels[0][0]!==levels[1][0]){
+       const ref=ch.questions.find(q=>q.pages?.includes(page.number))?.number
+       best.set(term,{term,line:term+'\n'+levels.join('\n').slice(0,-1),page:page.number,ref,score:8,explicit:true})
+     }
+     for(let i=0;i<lines.length;i++){
+       const block=lines[i]+(/^[\u4e00-\u9fff]{2,10}$/.test(lines[i]) && /^指/.test(lines[i+1])?lines[i+1]:'')
+       for(const sentence of block.split(/(?<=[。！？])/)){
+         let line=sentence.replace(/[。；]$/,'').replace(/，(?:其)?(?:计算公式|数学表达式)为.*$/,'')
+         if(block.startsWith(line+'。它指'))line+='。'+block.split('。')[1]
+         const match=line.match(definition)
+         if(!match)continue
+         const [,term,link]=match
+         const desc=line.slice(match[0].length)
+         if(weak.test(term) || !/[\u4e00-\u9fff]/.test(term))continue
+         const ref=ch.questions.find(q=>q.pages?.includes(page.number) && (q.text?.includes(term)||q.terms?.some(t=>term===t || (term.endsWith(t)&&t.length>2))))?.number
+         if(/重要指标$|理论之一|社会共赢|^相对数比值/.test(desc))continue
+         const explicit=!/[：:]/.test(link)|| /^(?:是|指|即|又称|又叫)/.test(desc)
+         if(!explicit && (!technical.test(term) || term.length<3))continue
+         if(/^\d/.test(desc) || desc.length<8 || line.length<15 || line.length>140 || /[§\uE000-\uF8FF➢✓◆●•①-⑩Ø？?！]|(?:概述$|内部资料|如图|如下|见表|上述|下列|图\d|表\d|其中：|例如：|比如：|指的是指)|[，：、的与及是要在应把其ˆA-Za-z0-9]$/.test(line))continue
+         if(/[:：]/.test(desc.replace(/(?:主要特征包括|主要内容包括|通常涉及|组合下|包括|比如)：/g,'')) || /[；：，][、，；]|为，|公式|ˆ|Q\d|[=][A-Za-z]/.test(desc) || /[a-zA-Z]{6,}|\d[.)][\u4e00-\u9fff]|[①-⑳]/.test(desc))continue
+         if(link==='是' && (/^否|^一[种个].{0,9}的概念$/.test(desc) || (!technical.test(term) && !ref && !/^(?:一种|一门|一个|一项|由|以|为|对)/.test(desc))))continue
+         if((line.match(/（/g)||[]).length!==(line.match(/）/g)||[]).length)continue
+         const detail=/定理$/.test(term)&&/同方向|反方向/.test(desc)?5:0
+         const quality=/是指|指的是/.test(link+desc.slice(0,2))?6:explicit?4:0
+         const score=detail+quality+(ref?3:0)+(sentence.endsWith('。')?2:0)+(desc.length>=20?1:0)
+         const concept=term.replace(/型决策$/,'决策')
+         if(score>(best.get(concept)?.score??-1))best.set(concept,{term,line,page:page.number,ref,score,explicit})
+       }
+     }
+   }
+   return shuffle([...best.values()]).sort((a,b)=>Math.floor(b.score/4)-Math.floor(a.score/4))
+ }
+ function examples(ch){
+   const samples=new Map()
+   const put=(q,stem,answer)=>!samples.has(stem)&&samples.set(stem,{kind:'calculation',stem,answer,ref:q.number,page:q.pages?.[0],origin:'按课件公式变式'})
+   const sources=ch.pages.map(p=>({answer:p.text,pages:[p.number],number:ch.questions.find(q=>q.pages?.includes(p.number))?.number}))
+   for(const q of [...sources,...ch.questions]){
+     if(!q.answer)continue
+     const a=clean(q.answer)
+     for(const n of Array.from({length:20},(_,i)=>i+1)){
+       if(a.includes('需求价格弹性') && (a.includes('初值口径') || a.includes('需求量变动的比率与价格变动的比率的比值'))){
+         put(q,'商品提价 5%，需求量下降 '+n+'%。按初值法计算需求价格弹性绝对值，并说明弹性类别。',
+           'E = |−'+n+'% ÷ 5%| = '+n/5+'，'+(n===5?'单位弹性':n>5?'富有弹性':'缺乏弹性')+'。')
+       }else if(['违章预期总成本','实施成本','机会成本','惩罚成本','惩处率'].every(t=>a.includes(t))){
+         put(q,'某次违章的实施成本为 10 元、机会成本为 20 元，若被查处需罚款 500 元。惩处率为 '+(n*4)+'%，求违章预期总成本。',
+           '实施成本＋机会成本＋惩罚成本 × 惩处率 = 10 + 20 + 500 × '+n*4+'% = '+(30+n*20)+' 元。')
+       }else if(a.includes('工作损失价值')&&a.includes('工日')&&a.includes('利润总额')){
+         put(q,'某企业上年利润总额 5000 万元，平均职工 1000 人，法定工作日 250 天。某事故共损失 '+n*100+' 工日，求工作损失价值。',
+           '每工日利润 = 5000 ÷ (1000 × 250) = 0.02 万元。工作损失 = '+n*100+' × 0.02 = '+n*2+' 万元。')
+       }else if(a.includes('比值法') && a.includes('安全投入') && a.includes('安全经济效益') &&
+         (a.includes('差值法') || a.includes('每单位投入') && ch.pages.some(p=>/差值法/.test(p.text)))){
+         put(q,'当年安全投入 100 万元，减损产出 80 万元，增值产出 '+n*5+' 万元。按比值法和差值法计算安全经济效益。',
+           '产出 = 80 + '+n*5+' = '+(80+n*5)+' 万元。比值 = '+(80+n*5)+' ÷ 100 = '+((80+n*5)/100)+'；差值 = '+(80+n*5)+' − 100 = '+(n*5-20)+' 万元。')
+       }else if(a.includes('边际净收益')&&a.includes('MC') || a.includes('边际安全投资分析')&&a.includes('ML>MC')&&a.includes('ML<MC')){
+         const ml=20+n*5
+         put(q,'当前投入水平的边际安全收益 ML 为 '+ml+' 万元，边际安全成本 MC 为 70 万元。计算边际净收益并判断如何调整投入。',
+           'ML − MC = '+ml+' − 70 = '+(ml-70)+' 万元。应'+(ml>70?'扩大投入':ml===70?'维持当前投入':'缩减投入')+'。')
+       }else if(a.includes('G₃−G₂+C₂')&&a.includes('政府监管概率') || a.includes('政府与企业')&&a.includes('企业安全生产与不安全生产产生的期望收益相等')){
+         put(q,'沿用政府与企业博弈模型。企业投入时收益为 80、成本为 10；不投入收益为 '+(70+n*3)+'，被监管时另交罚款 100。求使企业对两种策略无差异的监管概率。',
+           '等收益条件为 80 − 10 = '+(70+n*3)+' − 100p。故 p = ('+(70+n*3)+' − 70) ÷ 100 = '+n*3+'%。')
+       }else if(a.includes('事故期望损失')&&a.includes('E(i)')){
+         put(q,'事故一次损失为 1000 万元，措施实施前概率为 0.06，实施后为 0.04。措施成本为 '+n+' 万元，求减少的期望损失及利益成本比。',
+           'B = 1000 × (0.06 − 0.04) = 20 万元。E = 20 ÷ '+n+' ≈ '+(20/n).toFixed(2)+'。')
+       }else break
+     }
+   }
+   return shuffle([...samples.values()])
+ }
+ function memory(ch,pool){
+   const covered=new Set()
+   for(const group of ch.groups){
+     if(!['full_meaning','headings_only'].includes(group.mode)||!group.items?.length)continue
+     const full=group.mode==='full_meaning'
+     const lines=group.items.map(it=>full?it.text:it.title)
+     if(lines.some(v=>!v?.trim()))continue
+     const q=ch.questions.find(q=>q.terms?.includes(group.title) || clean(q.text).includes(clean(group.title)))
+     const page=q?.pages?.[0] || ch.pages.find(p=>clean(p.text).includes(clean(group.title)) && !/目录/.test(p.text))?.number
+     if(q)covered.add(q)
+     const stem='请列出「'+group.title+'」的全部 '+lines.length+' 项，'+(full?'逐项说清完整含义，可用自己的话表述。':'只写标题，无需展开说明。')
+     const answer=lines.map((text,i)=>(i+1)+'、'+text).join('\n')
+     pool.short_answer.push({kind:'short_answer',stem,answer,page,ref:q?.number,origin:'知识组 · '+(full?'完整含义':'只背标题')})
+   }
+   pool.short_answer=shuffle(pool.short_answer)
+   return covered
+ }
+ function bank({pages=[],questions=[],groups=[]}){
+   const ch={pages,questions,groups:[...groups]}
+   // If the group was removed but the supplied homework still contains its numbered rubric,
+   // keep only those numbered lines, never the extra example prose.
+   for(const q of questions){
+     const full=q.terms?.includes('安全经济学的任务')
+     if(!full&&!q.terms?.includes('安全经济学的内容'))continue
+     const title=full?'安全经济学的任务':'安全经济学的内容'
+     if(ch.groups.some(g=>g.title===title))continue
+     const lines=(q.answer||'').split('作业简述')[0].split('\n').filter(line=>/^[①-⑧]/.test(line))
+     if(lines.length===(full?4:8))ch.groups.push({title,mode:full?'full_meaning':'headings_only',
+       items:lines.map(s=>({text:s.slice(1),title:s.slice(1)}))})
+   }
+   const pool=Object.fromEntries(list.map(k=>[k,[]]))
+   const covered=memory(ch,pool), seen=new Set()
+   for(const q of shuffle(questions)){
+     if(covered.has(q)||!q.answer?.trim()||!q.text?.trim()||seen.has(clean(q.text)))continue
+     seen.add(clean(q.text))
+     const calc=/(?:试估算|求解.*均衡|多少万元|计算该|求这起|确定最优方案|确定企业的最优|求出|计算(?!公式|模型|方法).{1,12}是多少)/.test(q.text)
+     const kind=calc?'calculation':'short_answer'
+     pool[kind].push({kind,ref:q.number,page:q.pages?.[0],stem:q.text,answer:q.answer,origin:'本章作业'})
+   }
+   pool.calculation.push(...examples(ch))
+   const facts=concepts(ch)
+   for(const {term,page,line,ref,explicit} of facts){
+     const source={page,ref,answer:line+'。',origin:'课件'}
+     if(explicit || /定理|规律|均衡|需求量|供给量/.test(term))
+       pool.definition.push({...source,kind:'definition',stem:'结合课件解释「'+term+'」的含义。'})
+     pool.short_answer.push({...source,kind:'short_answer',stem:'结合课件简述「'+term+'」的要点。'})
+     const others=shuffle(facts.map(f=>f.term).filter(t=>!line.includes(t)&&!t.includes(term)))
+     if(!others.length)continue
+     // Prefer alternatives in the same category, without inserting synonyms from search tags.
+     others.sort((a,b)=>Number(b.endsWith(term.slice(-2)))-Number(a.endsWith(term.slice(-2))))
+     const gap=line.replaceAll(term,'（　　）')+'。'
+     if(others.length>=3){
+       const options=shuffle([term,...others.slice(0,3)])
+       pool.choice.push({...source,kind:'choice',stem:'根据课件，选择最合适的术语补全下句。\n'+gap,options,key:options.indexOf(term)})
+     }
+     const correct=Math.random()>.5
+     const claim=correct?term:others[0]
+     pool.true_false.push({...source,kind:'true_false',stem:'判断填入「'+claim+'」是否符合课件原文。\n'+gap,options:['正确','错误'],key:correct?0:1})
+   }
+   return pool
+ }
+
+ // One source sentence can support multiple formats. Reserve it only once per paper,
+ // relocating a prior choice if a rarer format needs that particular sentence.
+ function plan(count,chosen,source){
+   if(!chosen.length||chosen.some(k=>!list.includes(k))||unique(chosen).length!==chosen.length)
+     throw Error('请至少选择一种有效题型，每种题型只选一次。')
+   const n=count??Math.max(5,chosen.length)
+   if(!Number.isInteger(n)||n<chosen.length||n>20)
+     throw Error('请填写 '+chosen.length+' 至 20 之间的整数，或留空自动分配。')
+   if(!source)return Array.from({length:n},(_,i)=>({kind:chosen[i%chosen.length]}))
+   const missing=chosen.filter(k=>!source[k]?.length)
+   if(missing.length)throw Error('当前材料不足以组成'+missing.map(k=>types[k]).join('、')+'，请调整题型或使用模型命题。')
+   const assigned=new Map()
+   function reserve(kind,seen=new Set()){
+     if(seen.has(kind))return false
+     seen.add(kind)
+     const options=source[kind]
+     const free=q=>!assigned.has(q.answer)
+     const refs=new Set([...assigned.values()].map(q=>q.ref))
+     const item=options.find(q=>free(q)&&(!q.ref||!refs.has(q.ref))) || options.find(free) ||
+       options.find(q=>reserve(assigned.get(q.answer).kind,seen))
+     if(!item)return false
+     assigned.set(item.answer,item)
+     return true
+   }
+   while(assigned.size<n){
+     const size=assigned.size
+     for(const kind of chosen){
+       if(assigned.size===n)break
+       if(!reserve(kind) && !size)throw Error('可用考点重叠，无法同时覆盖所选题型，请减少题型。')
+     }
+     if(assigned.size===size)break
+   }
+   if(count!=null && assigned.size<n)throw Error('按所选题型可出 '+assigned.size+' 道不同的题，请减少数量或留空。')
+   return [...assigned.values()].sort((a,b)=>chosen.indexOf(a.kind)-chosen.indexOf(b.kind))
+ }
+ function allocation(count,chosen,source){
+   const counts={}
+   for(const q of plan(count,chosen,source))counts[q.kind]=(counts[q.kind]||0)+1
+   return counts
+ }
+ function pick(ch,chosen,count){
+   return plan(count,chosen,bank(ch))
+ }
+ window.wenshuBank={bank,pick,allocation,types}
+})()
+;
+;(function(){
+ const bindings=new WeakMap(), peers=new Set()
+ const tools=[['browse','浏览','M7 11V6a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-12 5l-4-6a1.6 1.6 0 0 1 2-2l2 2v-3'],
+  ['pen','笔','M4 16L16 4a3 3 0 0 1 4 4L8 20l-5 1 1-5M14 6l4 4'],
+  ['highlight','荧光笔','M19 3l-9 9 4 4 8-8M10 12l-3 1-4 5h8l3-3M3 21h18'],
+  ['erase','橡皮','M3 13l10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3M7 9l9 9M11 21h10'],
+  ['undo','撤销','M8 4l-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3'],
+  ['clear','清空','M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7']]
+ const colors=[['墨绿','#156653'],['朱红','#c73e36'],['蓝色','#3463be'],['金黄','#f5bd18']]
+ const widths={pen:2.3,highlight:18,erase:28}
+ function valid(s){
+  return s && Object.hasOwn(widths,s.tool) && Number.isInteger(s.color) && colors[s.color] &&
+   s.width>0 && s.width<=1 && typeof s.width==='number' &&
+   Array.isArray(s.points) && s.points.length>=2 && s.points.length%2===0 &&
+   s.points.every(n=>Number.isInteger(n)&&n>=0&&n<=10000)
+ }
+
+ window.wenshuInk=function(mount,img,key){
+  if(!mount || !img?.parentElement || typeof key!=='string' || !key.trim())return
+  bindings.get(mount)?.()
+  bindings.get(img)?.()
+  const storageKey='wenshu.ink.v1:'+key, frame=img.parentElement
+  const pad=document.createElement('canvas'), ctx=pad.getContext('2d')
+  const cache=document.createElement('canvas'), base=cache.getContext('2d')
+  const controller=new AbortController()
+  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:controller.signal})
+  let strokes=[], mode='browse', color=0, drawing=null, pointer=null, pending=0
+  let ready=false, issue='', area=null
+  const options={pen:0,highlight:3}
+  frame.classList.add('ws-ink-frame')
+  pad.className='ws-ink-pad'
+  pad.setAttribute('aria-label','个人手写标注层')
+  frame.append(pad)
+  mount.classList.add('ws-ink')
+  mount.innerHTML=`<div class="ws-ink-tools" role="group" aria-label="手写标注">
+    ${tools.map(([id,name,path])=>`<button type="button" data-ink="${id}" title="${name}">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${name}</button>`).join('')}
+   </div>
+   <div class="ws-ink-foot">
+    <div role="group" aria-label="标注颜色">${colors.map(([name],i)=>`<button type="button" data-ink-color="${i}" aria-label="${name}" title="${name}"></button>`).join('')}</div>
+    <span role="status"></span>
+   </div>`
+  const note=mount.querySelector('[role=status]')
+  function toolbar(){
+   pad.classList.toggle('is-active',ready && mode!=='browse')
+   pad.classList.toggle('is-eraser',mode==='erase')
+   for(const b of mount.querySelectorAll('[data-ink]')){
+    const id=b.dataset.ink
+    if(id==='undo'||id==='clear') b.disabled=!strokes.length || !!drawing
+    else {
+     b.disabled=!ready && id!=='browse'
+     b.setAttribute('aria-pressed',String(mode===id))
+    }
+   }
+   for(const b of mount.querySelectorAll('[data-ink-color]')){
+    b.disabled=!ready
+    b.setAttribute('aria-pressed',String(Number(b.dataset.inkColor)===color && mode!=='erase'))
+   }
+   note.classList.toggle('ws-ink-error',!!issue)
+   note.textContent=issue || (!ready?(img.complete?'图片不可用，暂时无法标注':'等待图片加载…'):
+    '本机笔迹'+(mode==='browse'?'':' · 浏览可滚动'))
+  }
+
+  // Store ten-thousandths of the image size, independent of the surrounding margins.
+  function draw(c,s){
+   const {x,y,w,h}=area, p=s.points
+   c.save()
+   c.beginPath()
+   c.rect(x,y,w,h)
+   c.clip()
+   c.globalCompositeOperation=s.tool==='erase'?'destination-out':'source-over'
+   c.globalAlpha=s.tool==='highlight' ? .35 : 1
+   c.strokeStyle=colors[s.color][1]
+   c.lineCap=c.lineJoin='round'
+   c.lineWidth=s.width*w
+   c.beginPath()
+   c.moveTo(x+w*p[0]/10000,y+h*p[1]/10000)
+   for(let i=2;i<p.length;i+=2)c.lineTo(x+w*p[i]/10000,y+h*p[i+1]/10000)
+   if(p.length===2)c.lineTo(x+w*p[0]/10000+.01,y+h*p[1]/10000)
+   c.stroke()
+   c.restore()
+  }
+  function paint(){
+   pending=0
+   if(!ready)return
+   ctx.clearRect(0,0,pad.width,pad.height)
+   ctx.drawImage(cache,0,0)
+   if(drawing)draw(ctx,drawing)
+  }
+  function rebuild(){
+   if(ready){
+    base.clearRect(0,0,cache.width,cache.height)
+    for(const stroke of strokes)draw(base,stroke)
+    paint()
+   }
+   toolbar()
+  }
+  function fit(){
+   const r=img.getBoundingClientRect(), box=pad.getBoundingClientRect()
+   ready=!!(ctx && base && (img.tagName!=='IMG'||img.complete&&img.naturalWidth) && r.width && r.height && box.width && box.height)
+   if(!ready){pad.width=0; toolbar(); return}
+   const scale=Math.min(devicePixelRatio||1,2.5,3600/Math.max(box.width,box.height))
+   pad.width=cache.width=Math.round(box.width*scale)
+   pad.height=cache.height=Math.round(box.height*scale)
+   area={x:(r.left-box.left)*scale,y:(r.top-box.top)*scale,w:r.width*scale,h:r.height*scale}
+   rebuild()
+  }
+  function read(){
+   try{
+    const raw=(store.get(storageKey))||'[]'
+    const data=JSON.parse(raw)
+    if(!Array.isArray(data) || !data.every(valid))throw Error()
+    strokes=data;issue=''
+   }catch{
+    issue='本机标注读取失败，请检查浏览器存储权限'
+   }
+   rebuild()
+  }
+  function save(){
+   try{
+    const raw=JSON.stringify(strokes)
+    store.put(storageKey,raw)
+    issue=''
+    for(const other of peers)if(other!==refresh)other(storageKey)
+   }catch{
+    issue='未能保存标注，请检查本机存储空间与权限'
+   }
+   rebuild()
+  }
+  function refresh(changed){
+   if((changed===storageKey || changed===null) && !drawing)read()
+  }
+  on(window,'storage',e=>refresh(e.key))
+  on(window,'wenshu-refresh',()=>refresh(null))
+  peers.add(refresh)
+  on(mount,'click',e=>{
+   const b=e.target.closest('button')
+   if(!b || b.disabled || drawing)return
+   const id=b.dataset.ink
+   if(id==='undo'){strokes.pop();save();return}
+   if(id==='clear'){
+    if(confirm('清空本页在此浏览器中的全部标注？清空后无法撤销。')){
+     strokes=[];save()
+    }
+    return
+   }
+   if(id)mode=id
+   else {
+    if(mode!=='highlight')mode='pen'
+    options[mode]=Number(b.dataset.inkColor)
+   }
+   if(mode==='pen'||mode==='highlight')color=options[mode]
+   toolbar()
+  })
+
+  function point(e){
+   const r=img.getBoundingClientRect()
+   if(!r.width || !r.height)return
+   const unit=n=>Math.max(0,Math.min(10000,Math.round(n*10000)))
+   const x=unit((e.clientX-r.left)/r.width), y=unit((e.clientY-r.top)/r.height)
+   const p=drawing.points
+   if(p.at(-2)!==x || p.at(-1)!==y)p.push(x,y)
+  }
+  const block=e=>{e.preventDefault();e.stopPropagation()}
+  on(pad,'click',block)
+  on(pad,'contextmenu',block)
+  on(pad,'pointerdown',e=>{
+   block(e)
+   if(pointer!==null || !ready || mode==='browse' || e.button!==0)return
+   const r=img.getBoundingClientRect()
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return
+   pad.setPointerCapture(e.pointerId)
+   pointer=e.pointerId
+   drawing={tool:mode,color,width:Math.min(1,widths[mode]/r.width),points:[]}
+   point(e)
+   toolbar()
+   paint()
+  })
+  on(pad,'pointermove',e=>{
+   if(e.pointerId!==pointer)return
+   block(e)
+   for(const sample of e.getCoalescedEvents?.()||[])point(sample)
+   point(e)
+   if(!pending)pending=requestAnimationFrame(paint)
+  })
+  function finish(e){
+   if(e.pointerId!==pointer)return
+   if(e.type==='pointerup'){
+    block(e)
+    point(e)
+    strokes.push(drawing)
+   }
+   pointer=null; drawing=null
+   if(e.type==='pointerup')save()
+   else rebuild()
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])on(pad,event,finish)
+  const size=new ResizeObserver(fit)
+  size.observe(frame)
+  size.observe(img)
+  on(img,'load',fit)
+  on(img,'error',fit)
+  on(window,'resize',fit)
+  const removed=new MutationObserver(()=>{
+   if(!img.isConnected || !mount.isConnected || !pad.isConnected || img.parentElement!==frame)destroy()
+  })
+  removed.observe(document.body,{childList:true,subtree:true})
+  function destroy(){
+   if(controller.signal.aborted)return
+   removed.disconnect()
+   size.disconnect()
+   controller.abort()
+   cancelAnimationFrame(pending)
+   peers.delete(refresh)
+   bindings.delete(mount)
+   bindings.delete(img)
+   pad.remove()
+   frame.classList.remove('ws-ink-frame')
+   mount.classList.remove('ws-ink')
+   mount.replaceChildren()
+  }
+  bindings.set(mount,destroy)
+  bindings.set(img,destroy)
+  read()
+  fit()
+  return destroy
+ }
+})()
+;
+;(()=>{
+ const el=(tag,text='',cls='')=>{
+   const e=document.createElement(tag)
+   e.className=cls;e.textContent=text
+   return e
+ }
+ const button=(text,fn,cls='')=>{
+   const b=el('button',text,cls)
+   b.type='button';b.onclick=fn
+   return b
+ }
+ const keys='ABCDE'
+ const storage=key=>'wenshu.paper.v1:'+key
+ function read(key){
+   try{return JSON.parse(store.get(storage(key)))||{}}catch{return {}}
+ }
+ const missed=paper=>paper.finished?paper.items.filter((q,i)=>paper.ok[i]===false):[]
+ window.wenshuMisses=key=>missed(read(key)).length
+ window.wenshuQuiz=(root,ch,{key,goPage})=>{
+   const {types,pick}=window.wenshuBank
+   let paper=read(key)
+   root.classList.add('wq')
+   const warn=el('p','','wq-error')
+   const save=()=>{
+     try{
+       store.put(storage(key),JSON.stringify(paper))
+
+     }
+     catch{warn.textContent='此浏览器无法保存试卷，离开页面前请保留作答。'}
+   }
+   function start(items,mode){
+
+     paper={items,mode,drafts:{},ok:{},finished:false,time:Date.now()}
+     save();show()
+   }
+   function setup(){
+     const card=el('section','','wq-card wq-setup')
+     const head=el('div','','wq-head')
+     head.append(el('span','章节练习','wq-tag'),el('span','课件 '+ch.pages.length+' 页  ·  作业 '+ch.questions.length+' 题','wq-note'))
+     const kinds=el('div','','wq-types'), chosen=new Set()
+     for(const [id,label] of Object.entries(types)){
+       const b=button(label,()=>{
+         if(chosen.has(id))chosen.delete(id);else chosen.add(id)
+         b.setAttribute('aria-pressed',String(chosen.has(id)))
+         msg.textContent=''
+       })
+       b.dataset.kind=id
+       b.setAttribute('aria-pressed','false')
+       kinds.append(b)
+     }
+     const total=el('input')
+     total.type='number';total.inputMode='numeric';total.min=1;total.max=20
+     total.placeholder='留空自动分配';total.setAttribute('aria-label','总题数')
+     const row=el('div','','wq-row')
+     row.append(el('strong','总题数'),el('span','选填','wq-note'),total)
+     const msg=el('p','','wq-error');msg.setAttribute('role','alert')
+     total.oninput=()=>msg.textContent=''
+     const launch=button('生成试卷',async()=>{
+       if(!chosen.size){msg.textContent='请至少选择一种题型。';return}
+       if(total.validity.badInput||!total.validity.valid){msg.textContent='题数可留空，或填写 1 至 20 的整数。';return}
+       const n=total.value?Number(total.value):null, selected=[...chosen]
+       
+       const inputs=card.querySelectorAll('button,input')
+       inputs.forEach(it=>it.disabled=true)
+       launch.textContent='正在组卷…'
+       msg.textContent=''
+       try{
+         const items=pick(ch,selected,n)
+         if(!launch.isConnected)return
+         start(items,'本地组卷')
+       }catch(e){msg.textContent=e.message}
+       finally{inputs.forEach(it=>it.disabled=false);launch.textContent='生成试卷'}
+     },'wq-main')
+     const banner=el('div','','wq-banner')
+     banner.append(head,el('h2',ch.title))
+     card.append(banner,el('h3','选择题型 · 可多选'),kinds,row,
+       el('p','默认在本机根据本章资料组卷。留空时优先出 5 题，每种题型至少 1 题。','wq-note'))
+     
+     card.append(msg,launch)
+     if(paper.items)card.append(button(paper.finished?'返回上次结果':'继续上次作答',show))
+     root.replaceChildren(card,warn)
+   }
+   function show(){
+     if(!paper.items)return setup()
+     const {items,drafts,ok,finished}=paper
+     const top=el('section','','wq-card')
+     const head=el('div','','wq-head')
+     head.append(el('strong',paper.mode+' · '+items.length+' 题'),button('重新组卷',setup))
+     const status=el('p','','wq-note')
+     const retry=button('只重练错题',()=>start(missed(paper),'错题重练'),'wq-main')
+     const update=()=>{
+       const answered=Object.values(drafts).filter(v=>String(v).trim()).length
+       const right=Object.values(ok).filter(Boolean).length
+       const misses=missed(paper).length
+       status.textContent=finished?'答对 '+right+' 题 · 待复习 '+misses+' 题 · 待自评 '+(items.length-right-misses)+' 题':
+         '已作答 '+answered+' / '+items.length+' · 本机记录'
+       retry.hidden=!misses
+     }
+     top.append(head,el('h2',ch.title),status,retry)
+     root.replaceChildren(top,warn)
+     items.forEach((q,i)=>{
+       const card=el('article','','wq-card')
+       const title=el('div','','wq-head')
+       const tag=el('strong','','wq-tag')
+       const mark=()=>{
+         tag.textContent=finished?ok[i]===true?'答对了':ok[i]===false?'待复习':'待自评':''
+         tag.hidden=!finished
+         tag.classList.toggle('wq-miss',ok[i]===false)
+       }
+       mark()
+       title.append(el('strong',String(i+1).padStart(2,'0')+'   '+types[q.kind]),tag)
+       card.append(title,el('p',q.stem,'wq-stem'))
+       if(q.options){
+         q.options.forEach((s,j)=>{
+           const b=button(keys[j]+'   '+s,()=>{
+             drafts[i]=j;save();update()
+             for(const a of card.querySelectorAll('.wq-opt'))a.setAttribute('aria-pressed',String(a===b))
+           },'wq-opt')
+           b.setAttribute('aria-pressed',String(drafts[i]===j))
+           b.disabled=finished
+           if(finished&&q.key===j)b.classList.add('wq-correct')
+           card.append(b)
+         })
+       }else{
+         const input=el('textarea')
+         input.rows=3;input.placeholder='写下你的答案或计算过程…'
+         input.value=drafts[i]||'';input.readOnly=finished;input.maxLength=5000
+         input.setAttribute('aria-label','第 '+(i+1)+' 题作答')
+         input.oninput=()=>{drafts[i]=input.value;save();update()}
+         card.append(input)
+       }
+       if(finished){
+         const info=el('div','','wq-answer')
+         info.append(el('strong',q.options?'正确答案  '+keys[q.key]:'参考答案'),el('p',q.answer))
+         const sources=el('div','','wq-row')
+         sources.append(el('span',[q.origin,q.ref?'作业第 '+q.ref+' 题':''].filter(Boolean).join(' · '),'wq-note'))
+         if(q.page)sources.append(button('回看课件第 '+q.page+' 页',()=>goPage(q.page)))
+         card.append(info,sources)
+         if(!q.options){
+           const group=el('div','','wq-row')
+           for(const [label,v] of [['我答对了',true],['加入错题',false]]){
+             group.append(button(label,()=>{ok[i]=v;save();mark();update()}))
+           }
+           card.append(group)
+         }
+       }
+       root.append(card)
+     })
+     const submit=button('交卷看解析',()=>{
+       const incomplete=items.some((q,i)=>!String(drafts[i]??'').trim())
+       if(incomplete&&!confirm('还有题目未作答，确定交卷吗？'))return
+       paper.finished=true
+       items.forEach((q,i)=>{if(q.options)ok[i]=drafts[i]===q.key})
+       save();show()
+     },'wq-main')
+     update()
+     root.append(finished?button('再组一套',setup,'wq-main'):submit)
+     root.scrollIntoView({block:'start'})
+   }
+   show()
+ }
+})()
+;
+'use strict'
+const $=q=>document.querySelector(q)
+const reader=$('#reader'), panel=$('#dialog-body'), dialog=$('dialog')
+const query=$('#query')
+const labels={questions:'作业', pages:'课件', quiz:'章节测试', groups:'回忆', due:'待复习'}
+let course, ci=0, view, index=0, chapter, selected='', returnTo, noticeTimer
+const outlines={
+  questions:'M5 4h14v16H5zM9 8h6M9 12h3M9 16h1',
+  pages:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14',
+  groups:'M3 8h15v12H3zM7 4h14v12M7 12h7M7 16h4',
+  quiz:'M8 5H5v16h14V5h-3M8 3h8v4H8zM8 14l3 3 5-6',
+  due:'M4 7a9 9 0 1 1-1 9M3 3v5h5M12 7v5l4 2',
+  pen:'M4 16 16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4',
+  check:'M4 12l5 5L20 6',
+  spark:'M10 3q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9M19 2v5m-2.5-2.5h5',
+  eye:'M2 12q10-16 20 0-10 16-20 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  hide:'M3 3l18 18M7 7q-3 2-5 5 5 9 14 6M10 5q7-2 12 7-1 2-3 4',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
+  list:'M3 6h2M9 6h12M3 12h2m4 0h12M3 18h2m4 0h12',
+  image:'M3 4h18v16H3zM3 17l6-6 4 4 3-4 5 5M15 8h.2',
+  chat:'M3 5q0-2 2-2h14q2 0 2 2v11q0 2-2 2H9l-6 3zM8 9h8M8 13h5',
+  zoom:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M10 6v8M6 10h8'
+}
+function icon(key){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 24 24')
+  svg.setAttribute('class','symbol')
+  svg.setAttribute('aria-hidden','true')
+  const path=document.createElementNS(svg.namespaceURI,'path')
+  path.setAttribute('d',outlines[key])
+  svg.append(path)
+  return svg
+}
+const reveal=$('#reveal')
+reveal.append(icon('eye'))
+reveal.onclick=()=>{
+  const shown=$('#code').type==='text'
+  $('#code').type=shown?'password':'text'
+  reveal.replaceChildren(icon(shown?'eye':'hide'))
+  reveal.setAttribute('aria-label',shown?'显示口令':'隐藏口令')
+}
+$('.safe').prepend(icon('lock'))
+const el=(tag,text='',cls='')=>{
+  const element=document.createElement(tag)
+  element.textContent=text
+  element.className=cls
+  return element
+}
+function button(text,fn,cls=''){
+  const b=el('button',text,cls)
+  const glyph={'随课解析':'chat','对照我的答案':'pen','放大原图':'zoom'}[text]
+  if(glyph && outlines[glyph])b.prepend(icon(glyph))
+  b.type='button'
+  b.onclick=fn
+  return b
+}
+function toast(message){
+  const t=$('#toast')
+  ;(dialog.open?dialog:document.body).append(t)
+  t.textContent=message
+  t.hidden=false
+  clearTimeout(noticeTimer)
+  noticeTimer=setTimeout(()=>t.hidden=true,3800)
+}
+function pop(title,...nodes){
+  $('#subject').textContent=title
+  panel.replaceChildren(...nodes)
+  if(!dialog.open)dialog.showModal()
+  panel.scrollTop=0
+}
+$('#close').onclick=()=>dialog.close()
+dialog.onclose=()=>{panel.replaceChildren();document.body.append($('#toast'))}
+function startCourse(data){
+  $('#login').hidden=$('#status').hidden=true
+  $('#course').hidden=$('#logout').hidden=false
+  $('#name').textContent=document.title=data.name
+  if(data.types.length)$('#types').replaceChildren(el('span','考试题型','muted small'),...data.types.map(t=>el('span',t,'chip')))
+  const total=data.chapters.reduce((sum,c)=>sum+c.questions.length,0)
+  $('#totals').textContent=[data.chapters.length+' 章',total?total+' 道作业题':''].filter(Boolean).join('　/　')
+  const title=el('h2','章节目录')
+  title.prepend(icon('list'))
+  $('#chapters').replaceChildren(title)
+  data.chapters.forEach((c,n)=>{
+    $('#choose').add(new Option(c.title,n))
+    const tab=button(c.title,()=>navigate(n,view==='quiz'?'quiz':undefined))
+    tab.append(el('span','','chapter-score'))
+    $('#chapters').append(tab)
+    chapterScore(c,n)
+  })
+  if(data.chapters.length)navigate(0)
+  else reader.append(el('p','暂无可读章节。','card'))
+}
+$('#choose').onchange=e=>navigate(e.target.selectedIndex,view==='quiz'?'quiz':undefined)
+function read(key){
+  try{return JSON.parse(store.get(storageKey(key)))}
+  catch{return null}
+}
+function save(key,value){
+  try{store.put(storageKey(key),JSON.stringify(value));return true}
+  catch{toast('浏览器未允许保存，请复制答案自行保留。');return false}
+}
+function navigate(n,kind,pos=0){
+  if(ci!==n || kind!=='pages')returnTo=null
+  ci=n
+  chapter=course.chapters[n]
+  const available=['questions','pages','groups'].filter(k=>chapter[k].length)
+  if(chapter.questions.length||chapter.pages.length)available.push('quiz')
+  if(course.chapters.some(c=>c.groups.length||c.questions.length))available.push('due')
+  view=available.includes(kind)?kind:available[0]
+  index=pos
+  query.value=''
+  $('#stored').textContent=''
+  $('#pick').hidden=true
+  $('#choose').selectedIndex=n
+  $('#chapters').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===n)))
+  $('#tabs').replaceChildren(...available.map(key=>{
+    const b=button(labels[key],()=>navigate(ci,key))
+    b.dataset.view=key
+    b.prepend(icon(key))
+    b.setAttribute('aria-pressed',String(key===view))
+    return b
+  }))
+  reader.replaceChildren()
+  if(view==='questions')questions()
+  else if(view==='pages')lesson()
+  else if(view==='quiz')chapterQuiz()
+  else if(view==='groups')memory()
+  else if(view==='due')review()
+  else reader.append(el('p','本章暂无资料。','card'))
+}
+function topOf(node){
+  node.scrollIntoView({block:'start'})
+}
+function toPage(number,from=null){
+  const n=chapter.pages.findIndex(p=>p.number===number)
+  if(n<0)return
+  returnTo=from
+  navigate(ci,'pages',n)
+  topOf(reader)
+}
+function showQuestion(n,id){
+  navigate(n,'questions')
+  const card=$('#q-'+id)
+  if(card){card.open=true;topOf(card)}
+}
+function pageLinks(q){
+  const links=el('div','','row')
+  for(const no of q.pages)if(chapter.pages.some(p=>p.number===no))
+    links.append(button(`课件第 ${no} 页`,()=>{dialog.close();toPage(no,q.number)},'soft'))
+  return links
+}
+
+function chapterScore(c,n){
+  const done=c.questions.filter(q=>read(`${n}:q:${q.number}`)?.trim()).length
+  const score=$('#chapters').querySelectorAll('.chapter-score')[n]
+  if(c.questions.length)score.textContent=done+' / '+c.questions.length
+  return done
+}
+function formatted(text,cls='prose'){
+  const box=el('div','',cls)
+  const lines=text.split('\n')
+  for(let i=0;i<lines.length;){
+    const parts=lines[i].split('｜')
+    if(parts.length<2||!lines[i+1]?.includes('｜')){
+      box.append(lines[i++]+(i<lines.length?'\n':''))
+      continue
+    }
+    const table=el('table')
+    const head=table.createTHead().insertRow()
+    for(const cell of parts)head.append(el('th',cell.trim()))
+    const body=table.createTBody()
+    i++
+    while(i<lines.length && lines[i].split('｜').length===parts.length){
+      const row=body.insertRow()
+      for(const cell of lines[i++].split('｜'))row.append(el('td',cell.trim()))
+    }
+    box.append(table)
+  }
+  return box
+}
+function questions(){
+  const qs=chapter.questions
+  const count=()=>{
+    const done=chapterScore(chapter,ci)
+    const progress=el('progress')
+    progress.max=qs.length
+    progress.value=done
+    progress.setAttribute('aria-label','本章作答记录')
+    $('#stored').replaceChildren(el('span',`本章 ${qs.length} 题 · 已记录 ${done} 题`),progress)
+  }
+  count()
+  const answers=el('section','','stack')
+  answers.id='answers'
+  answers.append(el('h2','本章参考答案'))
+  qs.forEach(q=>{
+    const key=`${ci}:q:${q.number}`
+    const card=el('details','','card question')
+    card.id='q-'+q.number
+    const summary=el('summary')
+    const stamp=el('span','','badge')
+    const text=formatted(q.text,'statement')
+    summary.append(el('b',String(q.number).padStart(2,'0'),'num'),text,stamp)
+    const links=pageLinks(q)
+    links.prepend(button('随课解析',()=>explain(q,null),'soft'))
+    const note=el('textarea')
+    note.placeholder='写下你的答案、思路或疑问…'
+    note.rows=4
+    note.value=read(key)||''
+    note.setAttribute('aria-label',`第 ${q.number} 题答案和笔记`)
+    const info=el('span','','muted small')
+    const update=()=>{
+      const done=!!note.value.trim()
+      stamp.replaceChildren(icon(done?'check':'pen'),done?'已记录':'答题')
+      info.textContent=done?'已有作答':'输入后自动保存至本机'
+    }
+    update()
+    note.oninput=()=>{
+      if(save(key,note.value)){update();count()}
+      else info.textContent='保存失败，请自行复制'
+    }
+    const title=el('div','','row between')
+    title.append(el('strong','我的答案与笔记'),info)
+    card.append(summary,links,title,note,button('对照我的答案',()=>note.value.trim()?explain(q,null,'',note.value):note.focus(),'soft'))
+    const reference=el('article','','card stack')
+    reference.id='answer-'+q.number
+    const answerHead=el('div','','row between')
+    answerHead.append(el('h3','第 '+q.number+' 题'),button('回题目',()=>{card.open=true;topOf(card)},'soft'))
+    reference.append(answerHead,formatted(q.answer||'本题暂无随课答案，请对照课件核查。'))
+    if(q.pages.length)reference.append(pageLinks(q))
+    answers.append(reference)
+    card.append(button('查看参考答案',()=>topOf(reference),'ghost'))
+    reader.append(card)
+  })
+  reader.append(answers)
+}
+
+const paperKey=n=>storageKey('paper:'+n)
+function chapterQuiz(){
+  const box=el('div')
+  reader.replaceChildren(box)
+  window.wenshuQuiz(box,chapter,{
+    key:paperKey(ci),goPage:n=>toPage(n)
+  })
+}
+function lesson(){
+  const pages=chapter.pages, p=pages[index]
+  const section=el('article','','card lesson')
+  if(returnTo && chapter.questions.some(q=>q.number===returnTo)){
+    section.append(button('返回第 '+returnTo+' 题',()=>showQuestion(ci,returnTo),'ghost'))
+  }
+  const bar=el('form','','row pager')
+  const turn=i=>{
+    if(i<0||i>=pages.length)return
+    const rect=reader.getBoundingClientRect()
+    navigate(ci,'pages',i)
+    if(rect.top<0)topOf(reader)
+  }
+  const prev=button('上一页',()=>turn(index-1)),next=button('下一页',()=>turn(index+1))
+  prev.disabled=index===0
+  next.disabled=index===pages.length-1
+  const input=el('input')
+  input.type='number'
+  input.id='page-number'
+  input.value=p.number
+  input.required=true
+  input.setAttribute('aria-label','页码')
+  bar.onsubmit=e=>{
+    e.preventDefault()
+    const n=pages.findIndex(item=>item.number===input.valueAsNumber)
+    if(n<0)return toast('请输入有效的课件页码')
+    turn(n)
+  }
+  bar.append(prev,input,el('span',`共 ${pages.length} 页`,'small muted'),el('button','跳转'),next)
+  section.append(bar)
+  if(p.image){
+    const image=el('img')
+    image.alt=`${chapter.title} · 第 ${p.number} 页`
+    image.fetchPriority='high'
+    const inkKey=storageKey('slides:'+ci+':'+p.number)
+    const ink=el('div')
+    const privacy=el('p','笔迹仅保存在本机，换设备前可导出记录。','small muted')
+    const zoom=()=>magnify(image,inkKey)
+    const link=button('',zoom,'picture')
+    link.setAttribute('aria-label','查看大图')
+    link.append(image)
+    const enlarge=button('放大原图',zoom,'ghost')
+    image.onerror=()=>{
+      enlarge.remove()
+      ink.remove()
+      privacy.remove()
+      link.replaceWith(el('p','本页图片未加载，请检查网络后重试。'),button('重试',()=>turn(index)))
+    }
+    section.append(ink,link,enlarge,privacy)
+    loadSlide(p.image,image)
+    reader.append(section)
+    window.wenshuInk(ink,image,inkKey)
+  }
+  const tools=el('div','','row')
+  section.append(tools)
+  if(p.text){
+    tools.prepend(el('strong','课件原文'),button('随课解析',()=>explain(null,p,selection()),'soft'))
+    const original=el('p',p.text,'prose')
+    original.id='original'
+    section.append(el('p','选中文字可以查找关联题目和课件。','small muted'),original)
+  } else section.append(el('p','本页无提取文字，请查看原图。','muted'))
+  if(!section.isConnected)reader.append(section)
+  section.onkeydown=e=>{
+    if(e.target.closest('input, textarea, [contenteditable]')||e.defaultPrevented)return
+    if(e.key==='ArrowLeft')turn(index-1)
+    if(e.key==='ArrowRight')turn(index+1)
+  }
+}
+
+function magnify(img,inkKey){
+  const full=img.cloneNode()
+  if(!img.naturalWidth)return toast('课件正在解锁，请稍候。')
+  const zoomer=el('div','','zoomer')
+  const frame=el('div')
+  const controls=el('div','','row')
+  for(const n of [1,2,3,4])controls.append(button(n===1?'适宽':n*100+'%',()=>frame.className='zoom'+n+(inkKey?' ws-ink-frame':'')))
+  frame.append(full)
+  zoomer.append(frame)
+  if(!inkKey)return pop(img.alt,controls,zoomer)
+  const ink=el('div')
+  pop(img.alt,controls,ink,zoomer)
+  window.wenshuInk(ink,full,inkKey)
+}
+function selection(){
+  const s=getSelection(), host=$('#original')
+  return host&&s.rangeCount&&host.contains(s.getRangeAt(0).commonAncestorContainer)?s.toString().trim():''
+}
+document.addEventListener('selectionchange',()=>{
+  const text=selection()
+  if(text)selected=text
+  $('#pick').hidden=!text || dialog.open
+})
+$('#pick').onpointerdown=e=>e.preventDefault()
+$('#pick').onclick=()=>explain(null,chapter.pages[index],selected)
+
+function explain(q,p,excerpt='',draft=''){
+  const label=q?`第 ${q.number} 题`:`课件第 ${p.number} 页`
+  const context=excerpt||q?.text||p.text
+  const content=el('div','','stack')
+  content.append(el('blockquote',context))
+  if(draft)content.append(el('strong','我的作答'),el('p',draft,'prose'))
+  if(q?.answer)content.append(el('strong','随课参考解析'),formatted(q.answer))
+  if(p){
+    // Match the provided notes and page references only. No generated explanation here.
+    const normalized=text=>text.replace(/\s/g,'').toLowerCase()
+    const phrase=normalized(context)
+    const mentions=term=>normalized(term).length>=2 && phrase.includes(normalized(term))
+    const items=chapter.groups.flatMap(g=>g.items).filter(i=>mentions(i.title)).slice(0,3)
+    for(const item of items){
+      content.append(el('strong','相关知识点 · '+item.title))
+      if(item.text && item.text!==item.title)content.append(el('p',item.text,'prose reference'))
+    }
+    const ranked=chapter.questions.map(item=>{
+      const quoted=phrase.length>=2 && normalized(item.text).includes(phrase)
+      const score=Number(quoted)*4+Number(item.terms.some(mentions))*2+Number(item.pages.includes(p.number))
+      return {item,score}
+    }).filter(x=>x.score).sort((a,b)=>b.score-a.score).slice(0,2)
+    for(const {item} of ranked){
+      const block=el('section','','related')
+      block.append(el('strong',`关联题目 · 第 ${item.number} 题`),el('p',item.text,'clipped'))
+      if(item.answer)block.append(el('p',item.answer,'prose reference'))
+      block.append(button('打开这道题',()=>{dialog.close();showQuestion(ci,item.number)},'ghost'))
+      content.append(block)
+    }
+    if(!items.length&&!ranked.length)content.append(el('p','这段文字暂未匹配到随课解析，可以查找相关课件，或复制提问。','muted'))
+  }
+  const related=chapter.pages.filter(pg=>q?.pages.includes(pg.number))
+  const origin=related.filter(pg=>pg.text).map(pg=>`第 ${pg.number} 页：${pg.text.slice(0,650)}`).slice(0,3).join('\n')
+  if(related.length)content.append(el('strong','对应课件'),pageLinks(q))
+  if(origin)content.append(el('p',origin,'prose reference'))
+  const input=el('textarea')
+  input.rows=draft?6:3
+  input.setAttribute('aria-label','我的问题')
+  input.placeholder='继续追问，例如“给我一个生活中的例子”'
+    input.value=draft?'请根据所选题目和课件批改我的回答。允许同义表达，逐项指出遗漏、关系错误和需要核对的条件，并给出修改建议。\n我的回答：\n'+draft:'请用通俗的话解释这里的要点，举一个例子，并指出容易混淆的地方。'
+  const actions=el('div','','row')
+  {
+    const editor=el('details','','ref')
+    editor.append(el('summary',draft?'复制题目和作答，交给自己的 AI 批改':'复制问题到自己的 AI'))
+    content.append(editor)
+    editor.append(el('strong','在自己的 AI 助手中追问'),
+      el('p','本站不会自动发送提问。请先核对下方内容，复制后到自己的 AI 助手中粘贴提问。','muted'))
+    input.rows=6
+    const initialPrompt=input.value
+    input.value=`课程：${course.name}，${chapter.title} · ${label}\n${context}${origin?'\n课件摘录：'+origin:''}${q?.answer?'\n参考解析：'+q.answer:''}\n${input.value}`
+    const copy=button('复制提问',async()=>{
+      try{await navigator.clipboard.writeText(input.value);toast('已复制，打开 AI 助手后粘贴即可。')}
+      catch{input.focus();input.select();toast('请使用系统复制功能复制选中文字。')}
+    },'primary')
+    actions.append(copy)
+    if(draft){
+      input.value='题目：'+context+'\n'+initialPrompt+(origin?'\n课件摘录：'+origin:'')+(q.answer?'\n参考解析：'+q.answer:'')
+      editor.append(el('p','请预览并编辑草稿。复制后需在自己的 AI 助手中亲自点击发送。','small muted'))
+    }
+    editor.append(input,actions)
+  }
+  const find=el('input')
+  find.type='search'
+  find.placeholder='输入关键词，查找本章课件'
+  find.setAttribute('aria-label','查找课件段落')
+  const matches=el('div','','stack')
+  find.oninput=()=>{
+    const term=find.value.trim().toLowerCase()
+    matches.replaceChildren()
+    if(!term)return
+    for(const page of chapter.pages){
+      const i=page.text.toLowerCase().indexOf(term)
+      if(i<0)continue
+      matches.append(button(`第 ${page.number} 页 · ${page.text.slice(Math.max(0,i-24),i+85)}`,()=>{
+        dialog.close()
+        toPage(page.number,q?.number)
+      },'hit'))
+    }
+    if(!matches.childElementCount)matches.append(el('p','本章课件没有匹配的文字。','muted'))
+  }
+  if(chapter.pages.some(page=>page.text)){
+    if(excerpt && excerpt.length<=22){find.value=excerpt;find.oninput()}
+    else if(q?.terms.length){find.value=q.terms[0];find.oninput()}
+    const finder=el('section','','stack')
+    finder.append(el('strong','本章原文检索'),find,matches)
+    content.append(finder)
+  }
+  pop(label+(draft?' · 作答对照':' · 随课解析'),content)
+}
+
+const reviewKey=(n,g,item)=>`${n}:memory:${g}:${item}`
+function memory(groupIndex=0,target=-1){
+  const g=chapter.groups[groupIndex]
+  const all=target===-1
+  const headings=g.mode==='headings_only'
+  const modes=el('div','','row')
+  const groups=el('select')
+  groups.setAttribute('aria-label','选择知识组')
+  chapter.groups.forEach((group,i)=>groups.add(new Option(group.title,i,false,i===groupIndex)))
+  groups.onchange=()=>memory(groups.selectedIndex)
+  const choose=el('select')
+  choose.setAttribute('aria-label','回忆范围')
+  choose.add(new Option('整组回忆','-1'))
+  g.items.forEach((it,i)=>choose.add(new Option(`第 ${i+1} 项`,i,false,i===target)))
+  choose.onchange=()=>memory(groupIndex,Number(choose.value))
+  modes.append(groups,choose)
+  const card=el('section','','card stack')
+  card.append(modes,el('h2',g.title),
+    el('p',`请回忆${all?'全部 '+g.items.length+' 项':'第 '+(target+1)+' 项'}的${headings?'完整标题':'完整含义'}。`))
+  const details=el('details','','ref')
+  details.append(el('summary','翻看答案并自评'))
+  const list=el('ol')
+  list.start=all?1:target+1
+  for(const item of all?g.items:[g.items[target]])list.append(el('li',headings?item.title:item.text||item.title))
+  const ratings=el('div','','row')
+  const key=reviewKey(ci,groupIndex,target)
+  function rate(ok){
+    if(!save(key,{ok,time:Date.now(),due:Date.now()+(ok?86400000:0)}))return
+    memory(groupIndex,target)
+    toast(ok?'已记录，自评项目明天再复习。':'已加入待复习。')
+  }
+  ratings.append(button('还需练习',()=>rate(false)),button('记住了',()=>rate(true),'primary'))
+  details.append(list,ratings)
+  card.append(details)
+  const prior=read(key)
+  if(prior)card.append(el('p',`上次自评 · ${prior.ok?'记住了':'还需练习'}`,'small muted'))
+  if(!all)card.append(button('回忆整组',()=>memory(groupIndex)))
+  reader.replaceChildren(card)
+}
+function review(){
+  reader.append(el('h2','各章待复习'))
+  course.chapters.forEach((ch,n)=>{
+    const count=window.wenshuMisses(paperKey(n))
+    if(!count)return
+    const card=el('section','','card row between')
+    card.append(el('strong',ch.title+' · 章节测试错题 '+count+' 道'),
+      button('回看与重练',()=>{navigate(n,'quiz');topOf(reader)},'soft'))
+    reader.append(card)
+  })
+  course.chapters.forEach((ch,n)=>ch.groups.forEach((g,i)=>{
+    for(let t=-1;t<g.items.length;t++){
+      const state=read(reviewKey(n,i,t))
+      if(!state||state.due>Date.now())continue
+      const card=el('section','','card row between')
+      const text=el('div')
+      text.append(el('p',ch.title+' · '+(state.ok?'再次复习':'还需练习'),'small muted'),
+        el('strong',g.title+(t<0?' · 整组':` · 第 ${t+1} 项`)))
+      card.append(text,button('回忆',()=>{navigate(n,'groups');memory(i,t);topOf(reader)},'soft'))
+      reader.append(card)
+    }
+  }))
+  if(reader.childElementCount===1)reader.append(el('p','当前没有到期项目。自评还需练习的内容会出现在这里，记住的内容一天后再复习。','card'))
+}
+
+query.oninput=()=>{
+  const term=query.value.trim().toLowerCase()
+  if(!term)return navigate(ci,view,index)
+  $('#pick').hidden=true
+  const results=[]
+  course.chapters.forEach((ch,n)=>{
+    for(const list of ['questions','pages']){
+      ch[list].forEach((entry,i)=>{
+        const offset=entry.text.toLowerCase().indexOf(term)
+        if(offset<0)return
+        const question=list==='questions'
+        const title=ch.title+' · '+(question?`第 ${entry.number} 题`:`课件第 ${entry.number} 页`)
+        const hit=button('',()=>{
+          if(question)showQuestion(n,entry.number)
+          else {returnTo=null;navigate(n,'pages',i);topOf(reader)}
+        },'hit')
+        const snippet=el('p')
+        snippet.append(entry.text.slice(Math.max(0,offset-27),offset),
+          el('mark',entry.text.slice(offset,offset+term.length)),entry.text.slice(offset+term.length,offset+term.length+65))
+        hit.append(el('strong',title),snippet)
+        results.push(hit)
+      })
+    }
+  })
+  $('#stored').textContent=''
+  reader.replaceChildren(el('h2',`搜索结果 · ${results.length}`),...results)
+  if(!results.length)reader.append(el('p','没有匹配的文字，请尝试其他关键词。','card'))
+}
+;
+const utf8=new TextEncoder(),decode=new TextDecoder()
+const bytes=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))
+function b64(input){
+  let text=''
+  const arr=new Uint8Array(input)
+  for(let i=0;i<arr.length;i+=16384)text+=String.fromCharCode(...arr.subarray(i,i+16384))
+  return btoa(text)
+}
+const salt=bytes('bXxqhdzuGnrLAK1nd8DU0A==')
+async function asset(id){
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),25000)
+  try{
+    const response=await fetch('./95ccc9493105/'+id+'.bin',{signal:controller.signal,credentials:'omit',redirect:'error'})
+    if(!response.ok)throw new Error('network')
+    return new Uint8Array(await response.arrayBuffer())
+  }finally{clearTimeout(timer)}
+}
+let courseKey,bookKey,bookId,pending=Promise.resolve()
+const entries=new Map()
+const storageKey=key=>key
+const store={
+  get:key=>entries.get(key)??null,
+  put(key,raw){
+    entries.set(key,raw)
+    $('#save-state').textContent='正在保存…'
+    pending=pending.then(async()=>{
+      if(entries.get(key)!==raw)return
+      try{
+        localStorage.setItem(bookId+key,await seal(key,raw))
+        if(!$('#volatile').hidden)return
+        $('#save-state').textContent='已保存至本机'
+      }catch{storageIssue()}
+    })
+  }
+}
+function storageIssue(){
+  $('#volatile').hidden=false
+  $('#save-state').textContent='暂存于本页'
+}
+async function derive(pass){
+  const input=await crypto.subtle.importKey('raw',utf8.encode(pass),'PBKDF2',false,['deriveBits'])
+  const data=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},input,256)
+  return crypto.subtle.importKey('raw',data,'AES-GCM',false,['decrypt','encrypt'])
+}
+async function unlock(secret,key,encoded){
+  const data=typeof encoded==='string'?bytes(encoded):encoded
+  const result=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:utf8.encode(key)},secret,data.subarray(12))
+  return new Uint8Array(result)
+}
+async function seal(key,text){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf8.encode(key)},bookKey,utf8.encode(text))
+  return b64(iv)+b64(data)
+}
+async function restore(profile,code){
+  bookKey=await derive(JSON.stringify(['notebook',profile,code]))
+  bookId='ws.offline.'+b64(await crypto.subtle.digest('SHA-256',utf8.encode(b64(salt)+profile)))+':'
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const name=localStorage.key(i)
+      if(!name?.startsWith(bookId))continue
+      const key=name.slice(bookId.length)
+      try{entries.set(key,decode.decode(await unlock(bookKey,key,localStorage.getItem(name))))}
+      catch{$('#save-state').textContent='部分旧记录未能读取'}
+    }
+    localStorage.setItem(bookId+'check','')
+    localStorage.removeItem(bookId+'check')
+  }catch{storageIssue()}
+}
+async function loadSlide(id,image){
+  try{
+    const raw=await unlock(courseKey,id,await asset(id))
+    image.src='data:image/webp;base64,'+b64(raw)
+  }catch{image.onerror()}
+}
+$('#backup').onclick=async()=>{
+  if(!entries.size)return toast('还没有学习记录。')
+  const encrypted=await seal('backup',JSON.stringify([...entries]))
+  const file=URL.createObjectURL(new Blob([encrypted],{type:'application/octet-stream'}))
+  const a=el('a')
+  a.href=file
+  a.download='温书-'+(course.chapters.length===1?course.chapters[0].title:'全册')+'-学习记录.wsbook'
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(()=>URL.revokeObjectURL(file),60000)
+}
+$('#recover').onclick=()=>$('#record-file').click()
+$('#record-file').onchange=async e=>{
+  const file=e.target.files[0]
+  e.target.value=''
+  if(!file)return
+  try{
+    const restored=JSON.parse(decode.decode(await unlock(bookKey,'backup',await file.text())))
+    if(!confirm('导入 '+restored.length+' 条个人记录？重名记录会被备份中的内容覆盖。'))return
+    for(const [key,value] of restored)store.put(key,value)
+    await pending
+    course.chapters.forEach(chapterScore)
+    navigate(ci,view,index)
+    toast('已导入学习记录')
+  }catch{toast('请确认备份来自同一版课程，并使用相同的本机识别码。')}
+}
+$('#login').onsubmit=async event=>{
+  event.preventDefault()
+  const enter=$('#enter')
+  if(enter.disabled)return
+  enter.disabled=true
+  enter.textContent='正在解锁…'
+  $('#error').textContent=''
+  const pass=$('#code').value.trim()
+  let data
+  try{
+    let sealed
+    try{sealed=await asset('course')}
+    catch{
+      $('#error').textContent='未能加载课程，请检查网络后重试。'
+      return
+    }
+    courseKey=await derive(pass)
+    data=JSON.parse(decode.decode(await unlock(courseKey,'course',sealed)))
+  }catch{
+    $('#error').textContent='课程口令不正确，请向分享者核对。'
+    $('#code').focus()
+    $('#code').select()
+    return
+  }finally{
+    if(!data){enter.disabled=false;enter.textContent='进入课程'}
+  }
+  await restore($('#notebook').value.trim(),pass)
+  $('#notebook').value=$('#code').value=''
+  course=data
+  startCourse(data)
+  window.scrollTo(0,0)
+}
+$('#logout').onclick=async()=>{
+  await pending
+  if(!$('#volatile').hidden&&!confirm('有记录未能保存在本机，退出会丢失这些记录。确认退出？'))return
+  $('#course').hidden=true
+  $('#logout').hidden=true
+  $('#status').hidden=false
+  $('#status').textContent='已退出，正在返回登录页…'
+  location.reload()
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+if(window.crypto?.subtle){
+  $('#status').hidden=true
+  $('#login').hidden=false
+}else{
+  $('#status').textContent='请使用手机或平板的系统浏览器打开 HTTPS 链接。'
+}
+</script>
+</body>
+</html>
