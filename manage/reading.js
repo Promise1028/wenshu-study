@@ -116,7 +116,48 @@ async function restore(profile,code){
   ['undo','撤销','M8 4l-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3'],
   ['clear','清空','M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7']]
  const colors=[['墨绿','#156653'],['朱红','#c73e36'],['蓝色','#3463be'],['金黄','#f5bd18']]
- const widths={pen:2.3,highlight:18,erase:28}
+ const widths={pen:[1.2,2.3,4.6],highlight:[9,18,30],erase:[14,28,44]}
+ // Recognize in screen pixels, then store ordinary normalized stroke points.
+ function shape(points,{width:w,height:h}){
+  if(points.length<6||!w||!h)return points
+  const unit=n=>Math.max(0,Math.min(10000,Math.round(n*10000)))
+  const p=points.map((v,i)=>v*(i%2?h:w)/10000)
+  const dx=p.at(-2)-p[0],dy=p.at(-1)-p[1],span=Math.hypot(dx,dy)
+  let minX=p[0],maxX=p[0],minY=p[1],maxY=p[1],length=0,bend=0
+  for(let i=2;i<p.length;i+=2){
+   const x=p[i],y=p[i+1]
+   minX=Math.min(minX,x);maxX=Math.max(maxX,x)
+   minY=Math.min(minY,y);maxY=Math.max(maxY,y)
+   length+=Math.hypot(x-p[i-2],y-p[i-1])
+   bend=Math.max(bend,Math.abs((x-p[0])*dy-(y-p[1])*dx))
+  }
+  if(span>=22 && length<1.25*span && bend/span<=Math.max(3,Math.min(12,span*.065))){
+   const line=[points[0],points[1],points.at(-2),points.at(-1)]
+   if(Math.abs(dy)<span*.045)line[1]=line[3]=Math.round((line[1]+line[3])/2)
+   if(Math.abs(dx)<span*.045)line[0]=line[2]=Math.round((line[0]+line[2])/2)
+   return line
+  }
+  const rx=(maxX-minX)/2,ry=(maxY-minY)/2,cx=minX+rx,cy=minY+ry
+  const r=(rx+ry)/2
+  if(p.length<16||r<10||span>r*.55||length<r*5||length>r*7.8||Math.min(rx,ry)<.72*Math.max(rx,ry))return points
+  // Reject corners and strokes that double back instead of enclosing a center.
+  let area=0,error=0
+  for(let i=0;i<p.length;i+=2){
+   const x=p[i]-cx,y=p[i+1]-cy,j=(i+2)%p.length
+   const deviation=Math.abs(Math.hypot(x/rx,y/ry)-1)
+   if(deviation>.31)return points
+   error+=deviation*deviation
+   area+=x*(p[j+1]-cy)-y*(p[j]-cx)
+  }
+  if(error>p.length*.008||Math.abs(area)<4.8*rx*ry)return points
+  const radius=Math.min(r,cx,w-cx,cy,h-cy),circle=[]
+  const steps=Math.max(24,Math.min(144,Math.ceil(Math.sqrt(radius)*12)))
+  for(let i=0;i<=steps;i++){
+   const angle=i*2*Math.PI/steps
+   circle.push(unit((cx+radius*Math.cos(angle))/w),unit((cy+radius*Math.sin(angle))/h))
+  }
+  return circle
+ }
  function valid(s){
   return s && Object.hasOwn(widths,s.tool) && Number.isInteger(s.color) && colors[s.color] &&
    s.width>0 && s.width<=1 && typeof s.width==='number' &&
@@ -137,6 +178,8 @@ async function restore(profile,code){
   let strokes=[], mode='browse', color=0, drawing=null, pointer=null, pending=0
   let ready=false, issue='', area=null
   const options={pen:0,highlight:3}
+  const thickness={pen:1,highlight:1,erase:1}
+  let snap=false
   frame.classList.add('ws-ink-frame')
   pad.className='ws-ink-pad'
   pad.setAttribute('aria-label','个人手写标注层')
@@ -148,6 +191,10 @@ async function restore(profile,code){
    </div>
    <div class="ws-ink-foot">
     <div role="group" aria-label="标注颜色">${colors.map(([name],i)=>`<button type="button" data-ink-color="${i}" aria-label="${name}" title="${name}"></button>`).join('')}</div>
+    <div class="ink-weight" role="group" aria-label="笔迹粗细">
+     ${['细','中','粗'].map((label,i)=>`<button type="button" data-width="${i}">${label}</button>`).join('')}
+    </div>
+    <button type="button" class="ink-shape" title="抬笔时自动规整直线和圆形" data-shape><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M7 18 18 7"/></svg>一笔成型</button>
     <span role="status"></span>
    </div>`
   const note=mount.querySelector('[role=status]')
@@ -166,9 +213,17 @@ async function restore(profile,code){
     b.disabled=!ready
     b.setAttribute('aria-pressed',String(Number(b.dataset.inkColor)===color && mode!=='erase'))
    }
+   for(const b of mount.querySelectorAll('[data-width]')){
+    b.disabled=!ready
+    b.setAttribute('aria-pressed',String(+b.dataset.width===thickness[mode==='browse'?'pen':mode]))
+   }
+   const shapeButton=mount.querySelector('[data-shape]')
+   shapeButton.disabled=!ready
+   shapeButton.setAttribute('aria-pressed',String(snap))
    note.classList.toggle('ws-ink-error',!!issue)
+   const hint=snap&&(mode==='pen'||mode==='highlight')?'抬笔自动规整直线和圆形':'笔迹仅保存在本机'
    note.textContent=issue || (!ready?(img.complete?'图片不可用，暂时无法标注':'等待图片加载…'):
-    '本机笔迹'+(!frame.closest('.slide-stage')?'':mode==='browse'?' · 左右滑翻页':' · 双指翻页'))
+    hint+(!frame.closest('.slide-stage')?'':mode==='browse'?' · 左右滑动翻页':' · 双指翻页'))
   }
 
   // Store ten-thousandths of the image size, independent of the surrounding margins.
@@ -247,19 +302,39 @@ async function restore(profile,code){
   on(window,'storage',e=>refresh(e.key))
   on(window,'wenshu-refresh',()=>refresh(null))
   peers.add(refresh)
+  function confirmClear(){
+   const dialog=document.createElement('dialog')
+   dialog.className='ws-clear-dialog'
+   dialog.setAttribute('aria-label','清空本页标注')
+   dialog.innerHTML=`<strong>清空本页标注？</strong>
+    <p>仅删除你在本页的笔迹。清空后无法撤销。</p>
+    <div><button type="button" autofocus>取消</button><button type="button">确定</button></div>`
+   dialog.querySelector('strong').prepend(mount.querySelector('[data-ink=clear] svg').cloneNode(true))
+   const [cancel,confirm]=dialog.querySelectorAll('button')
+   const original=strokes
+   cancel.onclick=()=>dialog.close()
+   confirm.onclick=()=>{
+    dialog.close()
+    if(strokes===original){strokes=[];save()}
+   }
+   dialog.onclose=()=>dialog.remove()
+   mount.append(dialog)
+   dialog.showModal()
+  }
   on(mount,'click',e=>{
-   const b=e.target.closest('button')
+   const b=e.target.closest('[data-ink],[data-ink-color],[data-width],[data-shape]')
    if(!b || b.disabled || drawing)return
    const id=b.dataset.ink
    if(id==='undo'){strokes.pop();save();return}
-   if(id==='clear'){
-    if(confirm('清空本页在此浏览器中的全部标注？清空后无法撤销。')){
-     strokes=[];save()
-    }
-    return
-   }
+   if(id==='clear')return confirmClear()
    if(id)mode=id
-   else {
+   else if(b.hasAttribute('data-width')){
+    if(mode==='browse')mode='pen'
+    thickness[mode]=Number(b.dataset.width)
+   }else if(b.hasAttribute('data-shape')){
+    snap=!snap
+    if(snap && mode!=='highlight')mode='pen'
+   }else {
     if(mode!=='highlight')mode='pen'
     options[mode]=Number(b.dataset.inkColor)
    }
@@ -285,7 +360,7 @@ async function restore(profile,code){
    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return
    pad.setPointerCapture(e.pointerId)
    pointer=e.pointerId
-   drawing={tool:mode,color,width:Math.min(1,widths[mode]/r.width),points:[]}
+   drawing={tool:mode,color,width:Math.min(1,widths[mode][thickness[mode]]/r.width),points:[]}
    point(e)
    toolbar()
    paint()
@@ -302,6 +377,7 @@ async function restore(profile,code){
    if(e.type==='pointerup'){
     block(e)
     point(e)
+    if(snap&&mode!=='erase')drawing.points=shape(drawing.points,img.getBoundingClientRect())
     strokes.push(drawing)
    }
    pointer=null; drawing=null
@@ -320,6 +396,7 @@ async function restore(profile,code){
   removed.observe(document.body,{childList:true,subtree:true})
   function destroy(){
    if(controller.signal.aborted)return
+   mount.querySelector('dialog[open]')?.close()
    removed.disconnect()
    size.disconnect()
    controller.abort()
@@ -345,6 +422,7 @@ async function restore(profile,code){
    rebuild()
   }
   function setPage(next,key){
+   mount.querySelector('dialog[open]')?.close()
    // Change both image and stroke ownership before the next paint.
    if(pointer!==null && pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer)
    pointer=null
@@ -429,7 +507,7 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
     }else if(wasNative)exit()
   })
   on(document,'keydown',e=>{
-    if(!full()||detail.open)return
+    if(!full()||section.querySelector('dialog[open]'))return
     if(e.key==='Escape'){e.preventDefault();exit()}
     else if(!section.contains(e.target)&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)
   })
@@ -491,7 +569,7 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
   viewport.addEventListener('touchmove',e=>{
     if(!e.cancelable||large&&!writing)return
     const first=fingers.values().next().value
-    if(first&&Math.abs(first.dx)>Math.abs(first.dy))e.preventDefault()
+    if(writing || first&&Math.abs(first.dx)>Math.abs(first.dy))e.preventDefault()
   },{passive:false,signal:controller.signal})
   on(viewport,'pointerdown',e=>{
     if(e.pointerType!=='touch'||e.target.closest('.answer-pin,.slide-message'))return
