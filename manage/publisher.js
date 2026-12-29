@@ -19,7 +19,7 @@ window.Publisher=(()=>{
     if(!code?.trim()||!token?.trim())throw Error('请输入课程口令和 GitHub 专用令牌。')
     const material=await crypto.subtle.importKey('raw',enc.encode(code.trim()),'PBKDF2',false,['deriveKey'])
     const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:lib.from64('bXxqhdzuGnrLAK1nd8DU0A=='),iterations:600000},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
-    const base=await lib.get('95ccc9493105/course.bin')
+    const base=await lib.get('95ccc9493105/course.bin?v=83838c40f5e2f884')
     let course,chapters
     try{
       course=JSON.parse(new TextDecoder().decode(await lib.open(key,'course',base)))
