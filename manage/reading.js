@@ -191,13 +191,51 @@ async function restore(profile,code){
    </div>
    <div class="ws-ink-foot">
     <div role="group" aria-label="标注颜色">${colors.map(([name],i)=>`<button type="button" data-ink-color="${i}" aria-label="${name}" title="${name}"></button>`).join('')}</div>
+    <span role="status"></span>
+   </div>
+   <div class="ink-settings" role="group" aria-label="标注工具设置" hidden>
+    <strong></strong>
     <div class="ink-weight" role="group" aria-label="笔迹粗细">
      ${['细','中','粗'].map((label,i)=>`<button type="button" data-width="${i}">${label}</button>`).join('')}
     </div>
     <button type="button" class="ink-shape" title="抬笔时自动规整直线和圆形" data-shape><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M7 18 18 7"/></svg>一笔成型</button>
-    <span role="status"></span>
    </div>`
   const note=mount.querySelector('[role=status]')
+  const settings=mount.querySelector('.ink-settings'),shapeButton=mount.querySelector('[data-shape]')
+  const names={pen:'画笔',highlight:'荧光笔',erase:'橡皮'}
+  let anchor=null
+  function closeSettings(){
+   if(!anchor)return
+   settings.hidden=true
+   anchor.setAttribute('aria-expanded','false')
+   anchor=null
+  }
+  function toggleSettings(b){
+   if(anchor)return closeSettings()
+   anchor=b
+   b.setAttribute('aria-expanded','true')
+   settings.querySelector('strong').textContent=names[mode]+'粗细'
+   shapeButton.hidden=mode==='erase'
+   settings.hidden=false
+   const box=mount.getBoundingClientRect(),r=b.getBoundingClientRect()
+   const x=r.left+r.width/2-box.left
+   const left=Math.max(0,Math.min(x-settings.offsetWidth/2,box.width-settings.offsetWidth-2))
+   settings.style.left=left+'px'
+   settings.style.setProperty('--tip',(x-left)+'px')
+   const top=mount.closest('#dialog-body')?.getBoundingClientRect().top||0
+   settings.classList.toggle('below',box.top-top<settings.offsetHeight+16)
+  }
+  on(document,'pointerdown',e=>{
+   if(anchor&&!settings.contains(e.target)&&!anchor.contains(e.target))closeSettings()
+  })
+  on(document,'keydown',e=>{
+   if(anchor&&e.key==='Escape'){
+    e.preventDefault()
+    anchor.focus({preventScroll:true})
+    closeSettings()
+   }
+  })
+  on(window,'resize',closeSettings)
   function toolbar(){
    pad.classList.toggle('is-active',ready && mode!=='browse')
    pad.classList.toggle('is-eraser',mode==='erase')
@@ -207,6 +245,10 @@ async function restore(profile,code){
     else {
      b.disabled=!ready && id!=='browse'
      b.setAttribute('aria-pressed',String(mode===id))
+     if(names[id]){
+      b.setAttribute('aria-expanded',String(b===anchor))
+      b.title=names[id]+(mode===id?' · 再点调节粗细':'')
+     }
     }
    }
    for(const b of mount.querySelectorAll('[data-ink-color]')){
@@ -217,13 +259,12 @@ async function restore(profile,code){
     b.disabled=!ready
     b.setAttribute('aria-pressed',String(+b.dataset.width===thickness[mode==='browse'?'pen':mode]))
    }
-   const shapeButton=mount.querySelector('[data-shape]')
    shapeButton.disabled=!ready
    shapeButton.setAttribute('aria-pressed',String(snap))
    note.classList.toggle('ws-ink-error',!!issue)
-   const hint=snap&&(mode==='pen'||mode==='highlight')?'抬笔自动规整直线和圆形':'笔迹仅保存在本机'
+   const hint=mode==='browse'?'本机笔迹':snap&&mode!=='erase'?'一笔成型':'再点调粗细'
    note.textContent=issue || (!ready?(img.complete?'图片不可用，暂时无法标注':'等待图片加载…'):
-    hint+(!frame.closest('.slide-stage')?'':mode==='browse'?' · 左右滑动翻页':' · 双指翻页'))
+    hint+(!frame.closest('.slide-stage')?'':mode==='browse'?' · 左右滑翻页':' · 双指翻页'))
   }
 
   // Store ten-thousandths of the image size, independent of the surrounding margins.
@@ -325,15 +366,15 @@ async function restore(profile,code){
    const b=e.target.closest('[data-ink],[data-ink-color],[data-width],[data-shape]')
    if(!b || b.disabled || drawing)return
    const id=b.dataset.ink
+   if(names[id]&&id===mode)return toggleSettings(b)
+   if(!b.hasAttribute('data-shape'))closeSettings()
    if(id==='undo'){strokes.pop();save();return}
    if(id==='clear')return confirmClear()
    if(id)mode=id
    else if(b.hasAttribute('data-width')){
-    if(mode==='browse')mode='pen'
     thickness[mode]=Number(b.dataset.width)
    }else if(b.hasAttribute('data-shape')){
     snap=!snap
-    if(snap && mode!=='highlight')mode='pen'
    }else {
     if(mode!=='highlight')mode='pen'
     options[mode]=Number(b.dataset.inkColor)
@@ -354,6 +395,7 @@ async function restore(profile,code){
   on(pad,'click',block)
   on(pad,'contextmenu',block)
   on(pad,'pointerdown',e=>{
+   closeSettings()
    block(e)
    if(pointer!==null || !ready || mode==='browse' || e.button!==0)return
    const r=img.getBoundingClientRect()
@@ -422,6 +464,7 @@ async function restore(profile,code){
    rebuild()
   }
   function setPage(next,key){
+   closeSettings()
    mount.querySelector('dialog[open]')?.close()
    // Change both image and stroke ownership before the next paint.
    if(pointer!==null && pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer)
@@ -507,7 +550,7 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
     }else if(wasNative)exit()
   })
   on(document,'keydown',e=>{
-    if(!full()||section.querySelector('dialog[open]'))return
+    if(!full()||section.querySelector('dialog[open],.ink-settings:not([hidden])'))return
     if(e.key==='Escape'){e.preventDefault();exit()}
     else if(!section.contains(e.target)&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)
   })
