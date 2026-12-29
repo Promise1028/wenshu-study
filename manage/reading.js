@@ -1,5 +1,5 @@
 'use strict'
-window.createReading=async function(course,key,pass){
+window.createReading=async function(course,key,pass,getListing){
  const $=selector=>document.querySelector(selector), reader=$('#reader')
  let ci,chapter,index,selected='',returnTo
  const toast=message=>alert(message)
@@ -453,8 +453,9 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
     const matches=[]
     for(const q of chapter.questions){
       const key=ci+'-'+p.number+'-'+q.number
-      if(!Object.hasOwn(slideEvidence,key))continue
-      const pos=slideEvidence[key],label='第 '+q.number+' 题'+(pos?'答案':'相关')
+      const revised=p.revised||q.revised
+      if(revised?!q.pages.includes(p.number):!Object.hasOwn(slideEvidence,key))continue
+      const pos=revised?null:slideEvidence[key],label='第 '+q.number+' 题'+(pos?'答案':'相关')
       const open=()=>showAnswer(p,q,pos,label)
       const link=button(label,open,pos?'evidence':'reference')
       link.setAttribute('aria-haspopup','dialog')
@@ -648,6 +649,7 @@ function lesson(onExit=null){
     if(!onExit)$('#pick').hidden=true
     selected=''
     heading.hidden=related.hidden=original.hidden=!p.text
+    heading.textContent=p.revised?'课件修订文字（原图不变）':'课件原文'
     original.textContent=p.text||''
     focus.render(p)
     hint.textContent=p.text?'选中文字可以查找关联题目和课件。':'本页无提取文字，请查看原图。'
@@ -726,7 +728,7 @@ function lesson(onExit=null){
  return n=>{
    if(leaveLesson)return
    ci=n
-   chapter=course.chapters[n]
+   chapter=WenLibrary.revisedCourse(course,getListing()).chapters[n]
    index=positions.get(n)||0
    reader.hidden=false
    lesson(()=>{

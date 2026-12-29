@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#176655">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23176655' width='40' height='40' rx='12'/%3E%3Cpath fill='%23fffdf2' d='M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z'/%3E%3C/svg%3E">
   <title>温书 · 同学复习室</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-v7Ct2YosZnWsw03P57GYnlfdOpJhzWesJmGNGGsDkAg='; connect-src 'self' https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-PyTDMpInUt2MUgd75hjK4+U1GWkzJ4uiM1B+yKliYQU='; connect-src 'self' https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <style>:root{--ink:#193d35;--jade:#155e4e;--soft:#e6f1ea;--muted:#597068;--line:#dce5df;color:var(--ink);background:#f6f7f2;font:16px/1.75 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -415,6 +415,10 @@ blockquote,.reference{max-height:205px;overflow:auto}
 #materials strong{font-size:15px;flex:1 1 100px}
 .file-type{font-size:12px;color:var(--jade);background:var(--soft);padding:3px 7px;border-radius:5px}
 .file-media{border:0;width:100%;display:block;max-height:70dvh;object-fit:contain;margin-top:14px}
+.file-download{display:inline-flex;align-items:center;min-height:44px}
+.file-reviews{max-height:36dvh;overflow:auto;overflow-wrap:anywhere;margin:12px 0;padding:14px;border-radius:12px;background:var(--soft)}
+.file-reviews strong{display:block;color:var(--jade)}
+.file-reviews strong:not(:first-child){margin:12px 0 4px;font-size:14px}
 iframe.file-media{height:66dvh}
 .list-pager{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .list-pager input{width:64px;min-height:42px;padding:6px 2px;font-size:16px;text-align:center}
@@ -729,6 +733,7 @@ dialog:has(#feedback-form,#feedback-success){width:min(580px,96vw)}
 window.WenLibrary=(()=>{
   const root=new URL('.',document.currentScript.src||location.href)
   const enc=new TextEncoder(), dec=new TextDecoder()
+  const pptx='application/vnd.openxmlformats-officedocument.presentationml.presentation'
   const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
   function to64(data){
     let str=''
@@ -757,11 +762,25 @@ window.WenLibrary=(()=>{
     const raw=data||await get('catalog.bin?v='+version,{cache:automatic?'default':'no-store'})
     const c=JSON.parse(dec.decode(await open(key,'catalog',raw)))
     if(!Number.isSafeInteger(c.rev)||c.rev<1||!Array.isArray(c.files)||!c.hidden||
-       c.files.some(f=>!/^[0-9a-f]{32}$/.test(f.id)||!Number.isInteger(f.chapter)||
-       !['image/jpeg','image/png','image/webp','application/pdf'].includes(f.type)))throw Error('目录版本异常。')
+       c.files.some(f=>!/^[0-9a-f]{32}$/.test(f.id)||!Number.isInteger(f.chapter)||f.chapter<0||f.chapter>=8||
+       !['image/jpeg','image/png','image/webp','application/pdf',pptx].includes(f.type)))throw Error('目录版本异常。')
     return c
   }
-  return {from64,to64,get,open,readCatalog}
+  function revisedCourse(base,listing){
+    const changes=listing.changes||{}
+    return {...base,chapters:base.chapters.map((ch,i)=>{
+      const texts=changes[i+':pages'], tasks=changes[i+':questions']
+      if(!texts&&!tasks)return ch
+      const pages=texts?ch.pages.map(p=>Object.hasOwn(texts,p.number)
+        ?{...p,text:texts[p.number],revised:true}:p):ch.pages
+      const questions=tasks?tasks.map(q=>{
+        const original=ch.questions.find(item=>item.number===q.number)
+        return original?.text===q.text?q:{...q,revised:true}
+      }):ch.questions
+      return {...ch,pages,questions}
+    })}
+  }
+  return {from64,to64,get,open,readCatalog,revisedCourse,pptx}
 })()
 ;
 /* Shared by the local desk and the password-protected reader. All local questions carry their source. */
@@ -1851,6 +1870,7 @@ function lesson(onExit=null){
     if(!onExit)$('#pick').hidden=true
     selected=''
     heading.hidden=related.hidden=original.hidden=!p.text
+    heading.textContent=p.revised?'课件修订文字（原图不变）':'课件原文'
     original.textContent=p.text||''
     focus.render(p)
     hint.textContent=p.text?'选中文字可以查找关联题目和课件。':'本页无提取文字，请查看原图。'
@@ -2575,7 +2595,8 @@ if(window.crypto?.subtle){
 let sourceCourse,catalog,checking=false,currentFile=null
 let openingFile,filesChapter=-1,filesRev,filesPage=0
 function visibleCourse(base,listing){
-  return {...base,chapters:base.chapters.map((ch,i)=>{
+  const revised=WenLibrary.revisedCourse(base,listing)
+  return {...revised,chapters:revised.chapters.map((ch,i)=>{
     const slides=!listing.hidden[i+':pages']
     const tasks=!listing.hidden[i+':questions']
     return {...ch,pages:slides?ch.pages:[],groups:slides?ch.groups:[],questions:tasks?ch.questions:[]}
@@ -2617,20 +2638,37 @@ async function viewExtra(f,btn){
     const url=URL.createObjectURL(new Blob([bytes],{type:f.type}))
     currentFile={id:f.id,url}
     const tools=el('div','','row')
-    const link=el('a','在新窗口查看','soft')
-    link.href=url
-    link.target='_blank'
-    link.rel='noopener noreferrer'
-    const save=el('a','保存到设备')
+    const pptx=f.type===WenLibrary.pptx
+    const save=el('a',pptx?'下载 PPTX':'保存到设备','file-download')
     save.href=url
     save.download=f.name
-    tools.append(link,save)
-    const pdf=f.type==='application/pdf'
-    const media=el(pdf?'iframe':'img','','file-media')
-    media.title=f.name
-    if(!pdf)media.alt=f.name
-    media.src=url
-    pop(f.name,tools,media)
+    const nodes=[tools]
+    const reviews=Object.entries(f.reviews||{})
+    if(reviews.length){
+      const box=el('section','','file-reviews')
+      box.append(el('strong','修订文字'),el('p','下载的原文件不含以下修订。','small muted'))
+      for(const [n,text] of reviews){
+        box.append(el('strong','第 '+n+' 页'),el('p',text,'prose'))
+      }
+      nodes.push(box)
+    }
+    if(pptx){
+      nodes.push(el('p','请下载后用 PowerPoint 或 WPS 打开。','small muted'))
+    }else{
+      const link=el('a','在新窗口查看','soft')
+      link.href=url
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      tools.append(link)
+      const pdf=f.type==='application/pdf'
+      const media=el(pdf?'iframe':'img','','file-media')
+      media.title=f.name
+      if(!pdf)media.alt=f.name
+      media.src=url
+      nodes.push(media)
+    }
+    tools.append(save)
+    pop(f.name,...nodes)
   }catch{if(!stale())toast('资料未能打开，请检查网络或刷新目录。')}
   finally{openingFile=null;btn.textContent='打开';lockFiles()}
 }
@@ -2670,7 +2708,7 @@ function showFiles(){
     box.replaceChildren(el('h2','本章补充资料 · '+files.length))
     for(const f of files.slice(page*size,(page+1)*size)){
       const row=el('div','','row')
-      const type=f.type==='application/pdf'?'PDF':'图片'
+      const type=f.type==='application/pdf'?'PDF':f.type===WenLibrary.pptx?'PPTX':'图片'
       const btn=button('打开',()=>viewExtra(f,btn),'soft open-file')
       row.append(el('span',type,'file-type'),el('strong',f.name),el('span',(f.size/1048576).toFixed(2)+' MB','small muted'),btn)
       box.append(row)
@@ -2698,18 +2736,25 @@ async function syncLibrary(manual=false){
       return
     }
     const prior=catalog
-    const visibilityChanged=JSON.stringify(prior.hidden)!==JSON.stringify(next.hidden)
-    const hereChanged=['pages','questions'].some(k=>prior.hidden[ci+':'+k]!==next.hidden[ci+':'+k])
+    const changed=(key)=>prior.hidden[key]!==next.hidden[key]||
+      JSON.stringify(prior.changes?.[key])!==JSON.stringify(next.changes?.[key])
+    const chapterChanged=n=>changed(n+':pages')||changed(n+':questions')
+    const hereChanged=chapterChanged(ci)
     catalog=next
-    if(currentFile&&!next.files.some(f=>f.id===currentFile.id))dialog.close()
-    if(visibilityChanged){
+    if(currentFile){
+      const match=f=>f.id===currentFile.id
+      if(JSON.stringify(next.files.find(match))!==JSON.stringify(prior.files.find(match)))leaveFiles()
+    }
+    if(hereChanged||course.chapters.some((_,n)=>chapterChanged(n))){
       course=visibleCourse(sourceCourse,catalog)
       course.chapters.forEach(chapterScore)
       const total=course.chapters.reduce((sum,c)=>sum+c.questions.length,0)
       $('#totals').textContent=course.chapters.length+' 章　/　'+total+' 道作业题'
       if(hereChanged||view==='due'||query.value){
         if(hereChanged&&dialog.open)dialog.close()
+        const term=query.value
         navigate(ci,view,view==='pages'&&course.chapters[ci].pages[index]?index:0)
+        if(term){query.value=term;query.oninput()}
       }
     }
     showFiles()
@@ -2832,8 +2877,9 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
     const matches=[]
     for(const q of chapter.questions){
       const key=ci+'-'+p.number+'-'+q.number
-      if(!Object.hasOwn(slideEvidence,key))continue
-      const pos=slideEvidence[key],label='第 '+q.number+' 题'+(pos?'答案':'相关')
+      const revised=p.revised||q.revised
+      if(revised?!q.pages.includes(p.number):!Object.hasOwn(slideEvidence,key))continue
+      const pos=revised?null:slideEvidence[key],label='第 '+q.number+' 题'+(pos?'答案':'相关')
       const open=()=>showAnswer(p,q,pos,label)
       const link=button(label,open,pos?'evidence':'reference')
       link.setAttribute('aria-haspopup','dialog')

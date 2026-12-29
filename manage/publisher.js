@@ -61,6 +61,7 @@ window.Publisher=(()=>{
       head=commit.sha
       tree=commit.commit.tree.sha
       session.catalog=catalog
+      chapters.forEach((c,i)=>{c.questions=(catalog.changes?.[i+':questions']||course.chapters[i].questions).length})
       return catalog
     }
     async function blob(id,bytes){
@@ -113,7 +114,7 @@ window.Publisher=(()=>{
     }
     const session={chapters,refresh,publish,isLive:async()=> (await lib.readCatalog(key)).rev>=session.catalog.rev}
     await refresh()
-    if(window.createReading)session.openSlides=await window.createReading(course,key,code.trim())
+    if(window.createReading)session.openSlides=await window.createReading(course,key,code.trim(),()=>session.catalog)
     code=''
     return session
   }

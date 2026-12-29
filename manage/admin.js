@@ -148,7 +148,7 @@
         }
         dialog.showModal()
       }
-      item.append(node('span',types[f.type] || '文件','file-type'),info,remove)
+      item.append(node('span',types[f.type] || (f.type===WenLibrary.pptx?'PPTX':'文件'),'file-type'),info,remove)
       files.append(item)
     }
     if (!files.childElementCount) files.append(node('p','本章还没有补充资料。','muted'))
