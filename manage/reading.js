@@ -535,7 +535,12 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
 // Each lesson holds only the visible slide and a small window of decoded neighbours.
 function slideBuffer(pages){
   const cache=new Map()
-  const ahead=navigator.connection?.saveData?0:((navigator.deviceMemory||4)<=2?1:2)
+  let ahead=1, previous, lastStep=0, lastTime=0, generation=0
+  function budget(){
+    const net=navigator.connection
+    if(document.hidden||net?.saveData||['slow-2g','2g'].includes(net?.effectiveType))return 0
+    return (navigator.deviceMemory||4)<=2||net?.effectiveType==='3g'||(net?.downlink>0&&net.downlink<1)?1:2
+  }
   function drop(i){
     const entry=cache.get(i)
     if(!entry)return
@@ -557,6 +562,7 @@ function slideBuffer(pages){
       const image=new Image()
       image.src=entry.url
       await image.decode()
+      entry.decoded=true
       return image
     })().catch(error=>{
       if(cache.get(i)===entry)drop(i)
@@ -565,16 +571,27 @@ function slideBuffer(pages){
     return entry.ready
   }
   function trim(target,direction,visible){
-    for(const i of cache.keys()){
+    generation++
+    const needsFetch=!cache.has(target)
+    for(const [i,entry] of cache){
       const distance=(i-target)*direction
-      if(i!==visible&&(distance < -1||distance>ahead))drop(i)
+      if(i!==visible&&(distance < -1||distance>ahead||needsFetch&&!entry.decoded))drop(i)
     }
   }
-  function warm(i,direction){
+  async function warm(i,direction){
+    // Only two consecutive quick, adjacent turns justify a second neighbour.
+    const now=performance.now()
+    const step=i-previous===direction&&now-lastTime<=1800?direction:0
+    ahead=Math.min(budget(),step&&step===lastStep?2:1)
+    previous=i;lastStep=step;lastTime=now
     trim(i,direction,i)
-    for(let step=1;step<=ahead;step++)get(i+direction*step,true).catch(()=>{})
+    const ticket=generation
+    for(let n=1;n<=ahead;n++){
+      if(ticket!==generation||n>budget())return
+      try{await get(i+direction*n,true)}catch{return}
+    }
   }
-  return {get,trim,warm,clear(){for(const i of cache.keys())drop(i)}}
+  return {get,trim,warm,clear(){generation++;for(const i of cache.keys())drop(i)}}
 }
 let leaveLesson
 function lesson(onExit=null){

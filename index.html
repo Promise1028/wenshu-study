@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#176655">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23176655' width='40' height='40' rx='12'/%3E%3Cpath fill='%23fffdf2' d='M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z'/%3E%3C/svg%3E">
   <title>温书 · 同学复习室</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-Z7fYKPmqKl8V2D7RTF+jMGTMLVHk0FScJjNJxeIO+LM='; connect-src 'self' https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-acpL+BpvCyFSe7WhGeS2p7IFAfRakGMTDyuXHl7XAa4='; connect-src 'self' https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <style>:root{--ink:#193d35;--jade:#155e4e;--soft:#e6f1ea;--muted:#597068;--line:#dce5df;color:var(--ink);background:#f6f7f2;font:16px/1.75 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -407,7 +407,8 @@ blockquote,.reference{max-height:205px;overflow:auto}
 @media(max-width:370px){header>.wrap{gap:4px} .brand{font-size:19px} #models .symbol{display:none}}
 
 #library-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;color:#567167;font-size:14px}
-#refresh-library{color:var(--jade);padding:5px 8px;font-size:14px;min-height:36px}
+#library-state{flex:1}
+#keep-chapter,#refresh-library{color:var(--jade);padding:5px 8px;font-size:14px;min-height:36px}
 #materials{margin:0 0 14px;padding:14px 18px}
 #materials h2{font-size:16px;padding-bottom:5px}
 #materials .row{border-top:1px solid var(--line);padding:8px 0;gap:8px}
@@ -422,6 +423,14 @@ iframe.file-media{height:66dvh}
 #materials .list-pager{border-top:1px solid var(--line);padding-top:10px}
 @media(max-width:480px){#library-bar{font-size:13px}#materials{padding:12px}#materials .muted{display:none}}
 @media(max-width:390px){.list-pager{gap:5px}.list-pager button{padding-inline:6px}.list-pager input{width:49px}}
+#keep-chapter{white-space:nowrap;border-color:#c7ded2;font-weight:600}
+#refresh-library{white-space:nowrap}
+.cache-info{display:grid;gap:14px;padding:4px 0}
+.cache-info progress{width:100%;height:10px;accent-color:var(--jade);margin:0}
+.cache-info .small{line-height:1.65}
+.cache-info [role=status]{padding:10px 14px;border-radius:10px;background:var(--soft);color:var(--jade)}
+.cache-info .row button{flex:1;min-width:108px}
+@media(max-width:370px){#library-bar{gap:4px}#refresh-library,#keep-chapter{font-size:13px;padding-inline:5px}}
 
 .reading-head,.answer-links,.answer-top{display:flex;align-items:center;gap:8px}
 .reading-head{flex-wrap:wrap;margin:0 0 12px}
@@ -655,7 +664,7 @@ html.reading-full,html.reading-full body{overflow:hidden;overscroll-behavior:non
         <p class="muted small device">换设备前先导出记录。再次打开这个网址，用相同的本机识别码进入，再点「导入记录」。</p>
       </aside>
       <main>
-        <div id="library-bar"><span id="library-state" role="status"></span><button id="refresh-library" class="ghost">检查更新</button></div>
+        <div id="library-bar"><span id="library-state" role="status"></span><button id="keep-chapter" class="soft" hidden>缓存本章</button><button id="refresh-library" class="ghost">检查更新</button></div>
         <section id="materials" class="card" hidden></section>
         <div class="toolbar row"><div class="row" id="tabs"></div><div id="stored" class="small muted row" role="status"></div></div>
         <div id="reader"></div>
@@ -1535,6 +1544,7 @@ function navigate(n,kind,pos=0){
   ci=n
   chapter=course.chapters[n]
   showFiles()
+  shelf.update()
   const available=['questions','pages','groups'].filter(k=>chapter[k].length)
   if(chapter.questions.length||chapter.pages.length)available.push('quiz')
   if(course.chapters.some(c=>c.groups.length||c.questions.length))available.push('due')
@@ -1683,7 +1693,12 @@ function chapterQuiz(){
 // Each lesson holds only the visible slide and a small window of decoded neighbours.
 function slideBuffer(pages){
   const cache=new Map()
-  const ahead=navigator.connection?.saveData?0:((navigator.deviceMemory||4)<=2?1:2)
+  let ahead=1, previous, lastStep=0, lastTime=0, generation=0
+  function budget(){
+    const net=navigator.connection
+    if(document.hidden||net?.saveData||['slow-2g','2g'].includes(net?.effectiveType))return 0
+    return (navigator.deviceMemory||4)<=2||net?.effectiveType==='3g'||(net?.downlink>0&&net.downlink<1)?1:2
+  }
   function drop(i){
     const entry=cache.get(i)
     if(!entry)return
@@ -1698,13 +1713,13 @@ function slideBuffer(pages){
     const entry={controller:new AbortController()}
     cache.set(i,entry)
     entry.ready=(async()=>{
-      const encrypted=await asset(id,entry.controller,preload?'low':'high')
-      const bytes=await unlock(courseKey,id,encrypted)
+      const bytes=await shelf.slide(id,entry.controller,preload?'low':'high')
       if(entry.controller.signal.aborted)throw new DOMException('取消加载','AbortError')
       entry.url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}))
       const image=new Image()
       image.src=entry.url
       await image.decode()
+      entry.decoded=true
       return image
     })().catch(error=>{
       if(cache.get(i)===entry)drop(i)
@@ -1713,16 +1728,27 @@ function slideBuffer(pages){
     return entry.ready
   }
   function trim(target,direction,visible){
-    for(const i of cache.keys()){
+    generation++
+    const needsFetch=!cache.has(target)
+    for(const [i,entry] of cache){
       const distance=(i-target)*direction
-      if(i!==visible&&(distance < -1||distance>ahead))drop(i)
+      if(i!==visible&&(distance < -1||distance>ahead||needsFetch&&!entry.decoded))drop(i)
     }
   }
-  function warm(i,direction){
+  async function warm(i,direction){
+    // Only two consecutive quick, adjacent turns justify a second neighbour.
+    const now=performance.now()
+    const step=i-previous===direction&&now-lastTime<=1800?direction:0
+    ahead=Math.min(budget(),step&&step===lastStep?2:1)
+    previous=i;lastStep=step;lastTime=now
     trim(i,direction,i)
-    for(let step=1;step<=ahead;step++)get(i+direction*step,true).catch(()=>{})
+    const ticket=generation
+    for(let n=1;n<=ahead;n++){
+      if(ticket!==generation||n>budget())return
+      try{await get(i+direction*n,true)}catch{return}
+    }
   }
-  return {get,trim,warm,clear(){for(const i of cache.keys())drop(i)}}
+  return {get,trim,warm,clear(){generation++;for(const i of cache.keys())drop(i)}}
 }
 let leaveLesson
 function lesson(onExit=null){
@@ -2177,14 +2203,14 @@ $('#login').onsubmit=async event=>{
   let data
   try{
     let sealed
-    try{sealed=await asset('course')}
+    try{sealed=await shelf.index()}
     catch{
       $('#error').textContent='未能加载课程，请检查网络后重试。'
       return
     }
     courseKey=await derive(pass)
-    data=JSON.parse(decode.decode(await unlock(courseKey,'course',sealed)))
-    try{catalog=await WenLibrary.readCatalog(courseKey)}
+    data=await shelf.unpack(sealed)
+    try{catalog=await shelf.directory(true)}
     catch{
       data=null
       $('#error').textContent='未能读取资料目录，请检查网络并重试。'
@@ -2204,6 +2230,7 @@ $('#login').onsubmit=async event=>{
   course=visibleCourse(data,catalog)
   statusText()
   startCourse(course)
+  shelf.boot()
   window.scrollTo(0,0)
 }
 $('#logout').onclick=async()=>{
@@ -2537,9 +2564,7 @@ async function viewExtra(f,btn){
   lockFiles()
   btn.textContent='读取中…'
   try{
-    const raw=await WenLibrary.get('extras/'+f.id+'.bin',{signal})
-    if(stale())return
-    const bytes=await WenLibrary.open(courseKey,'extra/'+f.id,raw)
+    const bytes=await shelf.extra(f.id,signal)
     if(stale()||!catalog.files.some(item=>item.id===f.id))return
     closeFile()
     const url=URL.createObjectURL(new Blob([bytes],{type:f.type}))
@@ -2610,7 +2635,7 @@ function showFiles(){
   else box.replaceChildren()
 }
 function statusText(){
-  $('#library-state').textContent='资料第 '+catalog.rev+' 版'+(catalog.files.length?' · '+catalog.files.length+' 份补充资料':'')
+  $('#library-state').textContent=(shelf.offline||!navigator.onLine?'离线 · ':'')+'资料第 '+catalog.rev+' 版'+(catalog.files.length?' · '+catalog.files.length+' 份补充资料':'')
 }
 async function syncLibrary(manual=false){
   if(checking||!course||$('#course').hidden||(!manual&&document.hidden))return
@@ -2618,7 +2643,7 @@ async function syncLibrary(manual=false){
   const btn=$('#refresh-library')
   btn.disabled=true
   try{
-    const next=await WenLibrary.readCatalog(courseKey,null,!manual)
+    const next=await shelf.directory(false,!manual)
     if($('#course').hidden)return
     if(next.rev<=catalog.rev){
       statusText()
@@ -2641,6 +2666,7 @@ async function syncLibrary(manual=false){
       }
     }
     showFiles()
+    shelf.sync(next)
     statusText()
     const existing=new Set(prior.files.map(f=>f.id))
     const affected=next.files.find(f=>!existing.has(f.id))
@@ -2657,7 +2683,7 @@ function scheduleLibrary(){
   if(!document.hidden)libraryTimer=setTimeout(()=>{
     syncLibrary()
     scheduleLibrary()
-  },40000+Math.random()*10000)
+  },180000+Math.random()*60000)
 }
 scheduleLibrary()
 document.addEventListener('visibilitychange',()=>{
@@ -2665,6 +2691,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)syncLibrary()
 })
 window.addEventListener('pagehide',()=>clearTimeout(libraryTimer))
+window.addEventListener('offline',()=>{if(catalog)statusText()})
 window.addEventListener('online',()=>syncLibrary())
 
 ;
@@ -2862,7 +2889,10 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
       '作答、笔迹和错题保存在当前浏览器，不会自动同步到其他设备。共用设备可各自设置「本机识别码」，请记牢。',
       '换设备或清理浏览器前，点「导出记录」保管好 .wsbook 文件。看到「暂存于本页」时，请先导出再关闭。',
       '在新设备打开同一课程，使用相同的本机识别码，原来留空就仍留空。点「导入记录」选择备份，同名记录会被覆盖。'],
-    ['image','查看新增补充资料',
+    ['image','离线缓存与资料更新',
+      '看过的课件会自动加密保存在本机。准备断网时，选好章节，点「缓存本章」确认大小，再下载缺少的页。暂停后可以继续。',
+      '等页面提示本章可离线阅读，再用同一浏览器打开原链接，仍需口令。无痕模式、清理浏览器数据或设备空间不足可能导致缓存失效。',
+      '联网后会自动核对资料目录。清除本章缓存会保留笔迹和答案。离线只能看到最近同步的内容，AI 提问需要联网。',
       '在对应章节找到「本章补充资料」，点文件旁的「打开」查看图片或 PDF。',
       '页面会自动检查资料更新。刚收到通知时，也可点「检查更新」。没连上时先读当前资料。'],
     ['spark','选用 AI 和了解费用',
@@ -2895,6 +2925,240 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
   entry.setAttribute('aria-haspopup','dialog')
   entry.prepend(icon('pages'))
   $('#models').before(entry)
+})()
+
+;
+// Only encrypted responses are persisted. Ink, answers, API keys and the passphrase
+// never enter this cache. The original slide set has a versioned directory.
+const shelf=(()=>{
+  const prefix='95ccc9493105/'
+  const cacheName='wenshu:'+new URL(prefix,location.href).href+'FgCudC+Lbz4lfw7i'
+  const catalogPath='catalog.bin'
+  const path=id=>prefix+id+'.bin'
+  const extraPath=id=>'extras/'+id+'.bin'
+  const storage=(async()=>{try{return await caches.open(cacheName)}catch{return null}})()
+  const buttonState=$('#keep-chapter')
+  const flights=new Map()
+  let offline=false,job,swReady=false,redraw
+  async function read(name){
+    try{
+      const r=await (await storage)?.match(name)
+      if(r)return new Uint8Array(await r.arrayBuffer())
+    }catch{}
+  }
+  async function save(name,raw){
+    try{
+      const c=await storage
+      if(!c)return false
+      await c.put(name,new Response(raw))
+      return true
+    }catch{return false}
+  }
+  async function remove(name){
+    try{return await (await storage)?.delete(name)}catch{return false}
+  }
+  async function index(){
+    const id=typeof DecompressionStream==='function'?'outline':'course'
+    const expected=id==='outline'?'tL8AwXasQmGgdvvXi5iXerXqvpZI6H3PKJNX3XYg42M=':'FgCudC+Lbz4lfw7ioneWffTZkzzh3DvFOJwfRrs8z9k='
+    const valid=async raw=>b64(await crypto.subtle.digest('SHA-256',raw))===expected
+    const local=await read(path(id))
+    if(local&&await valid(local))return {id,raw:local}
+    const raw=await asset(id)
+    if(!await valid(raw))throw Error('课程包校验失败')
+    await save(path(id),raw)
+    return {id,raw}
+  }
+  async function unpack({id,raw}){
+    let bytes=await unlock(courseKey,id,raw)
+    if(id==='outline'){
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+      bytes=await new Response(stream).arrayBuffer()
+    }
+    return JSON.parse(decode.decode(bytes))
+  }
+  async function directory(initial,automatic=false){
+    let raw
+    const tick=automatic?Math.floor(Date.now()/30000):Date.now()
+    try{
+      raw=await WenLibrary.get(catalogPath+'?v='+tick,{cache:automatic?'default':'no-store'})
+    }catch(err){
+      if(!initial)throw err
+      const local=await read(catalogPath)
+      if(!local)throw err
+      offline=true
+      return WenLibrary.readCatalog(courseKey,local)
+    }
+    const next=await WenLibrary.readCatalog(courseKey,raw)
+    offline=false
+    if(catalog&&next.rev<=catalog.rev)return catalog
+    const local=await read(catalogPath)
+    if(local){
+      try{
+        const prior=await WenLibrary.readCatalog(courseKey,local)
+        if(prior.rev>next.rev)return prior
+      }catch{}
+    }
+    if(!await save(catalogPath,raw))await remove(catalogPath)
+    const existing=new Set(next.files.map(f=>new URL(extraPath(f.id),location.href).href))
+    const extraRoot=new URL('extras/',location.href).href
+    try{
+      const c=await storage
+      for(const key of await c.keys()){
+        if(key.url.startsWith(extraRoot)&&!existing.has(key.url))await c.delete(key)
+      }
+    }catch{}
+    return next
+  }
+  async function decrypt(name,id,download,required,signal){
+    const local=await read(name)
+    if(local){
+      try{return await WenLibrary.open(courseKey,id,local)}
+      catch{await remove(name)}
+    }
+    const raw=await download()
+    const bytes=await WenLibrary.open(courseKey,id,raw)
+    if(signal?.aborted)throw new DOMException('已取消','AbortError')
+    const saved=await save(name,raw)
+    if(required&&!saved)throw Error('本机缓存空间不足或浏览器禁止保存，已保留之前下载的页。')
+    return bytes
+  }
+  function slide(id,controller,priority,required=false){
+    const prior=flights.get(id)
+    if(prior&&!prior.signal.aborted)return prior.promise
+    const task={signal:controller.signal}
+    flights.set(id,task)
+    task.promise=decrypt(path(id),id,()=>{
+      if(task.signal.aborted)throw new DOMException('已取消','AbortError')
+      return asset(id,controller,priority)
+    },required,task.signal).finally(()=>{if(flights.get(id)===task)flights.delete(id)})
+    return task.promise
+  }
+  async function extra(id,signal){
+    const name=extraPath(id)
+    const bytes=await decrypt(name,'extra/'+id,()=>WenLibrary.get(name,{signal}),false,signal)
+    if(!catalog.files.some(f=>f.id===id))await remove(name)
+    return bytes
+  }
+  function update(){
+    if(!chapter)return
+    const current=job&&job.chapter===ci
+    buttonState.hidden=!chapter.pages.length&&!job
+    buttonState.textContent=job?(current?'缓存中 ':'第 '+(job.chapter+1)+' 章 ')+job.done+'/'+job.total:'缓存本章'
+    redraw?.()
+  }
+  function stop(){
+    if(job){
+      job.stopped=true
+      job.controller?.abort()
+    }
+  }
+  function boot(){
+    if(!navigator.serviceWorker)return
+    if(navigator.serviceWorker.controller?.scriptURL===new URL('./sw.js',location.href).href){
+      swReady=true
+      return
+    }
+    navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+      swReady=true
+      update()
+    }).catch(()=>{})
+  }
+  async function manage(){
+    if(job)return job.reopen()
+    const n=ci
+    const ch=course.chapters[n]
+    const ids=ch.pages.map(p=>p.image).filter(Boolean)
+    const box=el('div','','cache-info'),line=el('p','','small muted')
+    const progress=el('progress'),actions=el('div','','row')
+    const note=el('p','','small'),hint=el('p','','small muted')
+    const start=button('缓存本章',download,'primary')
+    const clear=button('清除本章缓存',forget,'ghost')
+    const pause=button('暂停缓存',stop)
+    let count=0,message='',available=false,checking=true
+    progress.max=ids.length
+    progress.setAttribute('aria-label','本章离线课件')
+    note.setAttribute('role','status')
+    actions.append(start,pause,clear)
+    box.append(el('strong',ch.title),progress,line,note,hint,actions)
+    function reopen(){
+      pop('离线课件',box)
+      redraw=paint
+      paint()
+    }
+    function paint(){
+      if(!box.isConnected||!dialog.open)return
+      if(!course.chapters[n].pages.length){dialog.close();return}
+      const done=job?.done??count
+      progress.value=done
+      const size=[3.6, 7.4, 11.5, 11.1, 10.8, 9.1, 6.5, 7.5][n]
+      line.textContent='已缓存 '+done+' / '+ids.length+' 页 · 全章约 '+size+' MB'
+      start.hidden=clear.hidden=!!job
+      pause.hidden=!job
+      start.disabled=checking||!available||count===ids.length
+      clear.disabled=checking||!count
+      start.textContent=count===ids.length?'已缓存全章':count?'缓存剩余页':'开始缓存'
+      note.textContent=job?'可继续阅读，关闭窗口不会中断下载。':message||
+        (checking?'正在核对本机缓存…':!available?'浏览器无法保存离线内容，仍可在线阅读。':
+        !swReady?'尚未确认离线启动，请联网检查。':count===ids.length?'本章课件可离线阅读。':'只下载缺少的课件页，建议使用 Wi-Fi。')
+      hint.textContent='本机加密保存。离线打开仍需课程口令，联网后自动更新目录。清除缓存不会删除笔迹和答题记录。'
+    }
+    async function check(){
+      checking=true
+      paint()
+      try{
+        const c=await storage
+        const urls=new Set((await c.keys()).map(r=>r.url))
+        const has=s=>urls.has(new URL(s,location.href).href)
+        available=has(catalogPath)&&has(path(typeof DecompressionStream==='function'?'outline':'course'))
+        count=ids.filter(id=>has(path(id))).length
+      }catch{available=false}
+      checking=false
+      paint()
+    }
+    async function download(){
+      if(job||checking)return
+      const task=job={chapter:n,total:ids.length,done:0,stopped:false,reopen}
+      message=''
+      update()
+      try{
+        for(const id of ids){
+          if(task.stopped||!course.chapters[n].pages.length)break
+          task.controller=new AbortController()
+          await slide(id,task.controller,'low',true)
+          task.done++
+          update()
+        }
+      }catch(err){
+        message=err.message.includes('空间')?err.message:'未能完整下载，网络恢复后可继续缓存。'
+      }finally{
+        if(task.stopped)message='已暂停，下次从缺少的页继续。'
+        job=null
+        await check()
+        update()
+        if(!dialog.open&&course.chapters[n].pages.length)toast(message||(count===ids.length?'第 '+(n+1)+' 章课件已缓存':'部分课件还未保存，可稍后继续缓存。'))
+      }
+    }
+    async function forget(){
+      if(!confirm('仅清除本章课件缓存？笔迹和答案会保留。'))return
+      checking=true
+      paint()
+      for(const id of ids)await remove(path(id))
+      message=''
+      await check()
+    }
+    reopen()
+    await check()
+  }
+  buttonState.onclick=manage
+  window.addEventListener('pagehide',stop)
+  $('#logout').addEventListener('click',stop)
+  dialog.addEventListener('close',()=>{redraw=null})
+  return {index,unpack,slide,extra,directory,boot,update,
+    get offline(){return offline},
+    sync(next){
+      if(job&&next.hidden[job.chapter+':pages'])stop()
+      update()
+    }}
 })()
 
 </script>
