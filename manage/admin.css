@@ -121,3 +121,42 @@ dialog .danger:hover:not(:disabled){background:#873821}
  #refresh .icon{display:none}
  .intro .land{right:-12%}
 }
+
+#manage .intro{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
+#feedback-open{grid-area:1/2/3/3;box-shadow:0 2px 6px #15473720}
+#feedback-open::before{content:"";width:18px;height:18px;background:currentColor;clip-path:polygon(0 10%,100% 10%,100% 78%,45% 78%,20% 100%,20% 78%,0 78%,0 10%,9% 19%,9% 69%,29% 69%,29% 80%,42% 69%,91% 69%,91% 19%,9% 19%)}
+html:has(#feedback-inbox[open]){overflow:hidden}
+#feedback-inbox{--pad:clamp(16px,4vw,24px);width:min(94%,660px);max-height:90vh;max-height:90dvh;padding:0;overscroll-behavior:contain;box-shadow:0 20px 70px #143c3530}
+#feedback-inbox[open]{display:flex;flex-direction:column}
+#feedback-inbox:has(form:not([hidden])){width:min(94%,440px)}
+#feedback-inbox p{margin:0}
+#feedback-inbox form{padding:var(--pad)}
+#feedback-inbox form p,#feedback-status,#feedback-pages,#feedback-items article div{color:var(--muted);font-size:14px}
+#feedback-password{margin-block:7px 10px}
+#feedback-unlock{width:100%;margin-top:16px;font-size:16px;min-height:48px}
+#feedback-heading,#feedback-tools,#feedback-pages{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--pad);flex:none}
+#feedback-heading{background:linear-gradient(110deg,#e5f1e9,#f8f6e9);border-bottom:1px solid var(--line)}
+#feedback-tools{padding-bottom:6px}
+#feedback-filter{width:min(200px,65%);min-height:44px}
+#feedback-refresh{padding-inline:20px}
+#feedback-inbox #feedback-status:not(:empty){padding:4px var(--pad) 12px}
+#feedback-inbox #feedback-error:not(:empty){padding:0 var(--pad) 14px}
+#feedback-items{min-height:100px;overflow:auto;overscroll-behavior:contain;padding-inline:var(--pad);border-top:1px solid var(--line)}
+#feedback-items:focus-visible{outline-offset:-3px}
+#feedback-items article{padding-block:17px}
+#feedback-items article+article,#feedback-pages{border-top:1px solid var(--line)}
+#feedback-items article div{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+#feedback-items article strong{color:var(--jade);background:var(--soft);padding:2px 9px;border-radius:7px}
+#feedback-items article p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin-top:9px}
+#feedback-items time{font-variant-numeric:tabular-nums}
+.feedback-stars{color:#996110;letter-spacing:.08em;font-size:16px;margin-left:auto}
+@media(max-width:400px){
+  #feedback-open{padding-inline:10px}
+  #feedback-open::before{display:none}
+  #feedback-pages{gap:6px}
+  #feedback-pages button{padding-inline:9px}
+}
+@media(max-height:470px){
+  #feedback-inbox[open]{display:block;max-height:96dvh}
+  #feedback-items{overflow:visible}
+}

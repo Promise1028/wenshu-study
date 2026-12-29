@@ -211,3 +211,163 @@
     }
   }
 })()
+
+async function feedbackRequest(input){
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),14000)
+  const sending=input.action==='submit'
+  let response,result
+  try{
+    response=await fetch('https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback',{
+      method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+      signal:controller.signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(input)
+    })
+    result=await response.json()
+  }catch{
+    throw Error(sending?'暂时无法确认送达，文字已留在本页。可换个网络重试，也可以复制后私发给管理员。':'无法连接反馈服务，请切换网络后重试。')
+  }finally{clearTimeout(timer)}
+  if(!response.ok)throw Error(result?.detail||'反馈服务暂不可用，请稍后重试。')
+  if(sending?result?.ok!==true||result.id!==input.id:!Array.isArray(result?.items))
+    throw Error('未收到有效确认，请稍后再试。')
+  return result
+}
+
+window.loadFeedback=async function(password,before,type){
+  if(!/^[a-f0-9]{32}$/i.test(password))throw Error('请填写 32 位反馈查看码。可在管理员电脑双击「查看反馈码」获取。')
+  return feedbackRequest({action:'list',auth:password.toLowerCase(),type,before})
+}
+
+;(() => {
+  const manage = document.querySelector('#manage')
+  function node(tag, text = '', id = '') {
+    const el = document.createElement(tag)
+    el.textContent = text
+    if (id) el.id = 'feedback-' + id
+    return el
+  }
+  const open = node('button', '学习反馈', 'open')
+  open.className = 'primary'
+  open.setAttribute('aria-haspopup', 'dialog')
+  manage.querySelector('.intro').append(open)
+
+  function entry(item) {
+    const card = node('article')
+    const meta = node('div')
+    const time = node('time', new Date(item.created).toLocaleString('zh-CN', {
+      year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false
+    }))
+    meta.append(node('strong', item.type), node('span', item.chapter ? '第 ' + item.chapter + ' 章' : '全站'), time)
+    if (item.rating) {
+      const stars = node('span', '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating))
+      stars.className = 'feedback-stars'
+      stars.setAttribute('aria-label', '评分 ' + item.rating + ' 星')
+      meta.append(stars)
+    }
+    card.append(meta, node('p', item.message))
+    return card
+  }
+
+  open.onclick = () => {
+    if (manage.hidden) return
+    const dialog = node('dialog', '', 'inbox')
+    dialog.setAttribute('aria-labelledby', 'feedback-title')
+    const heading = node('div', '', 'heading')
+    const close = node('button', '关闭', 'close')
+    heading.append(node('h2', '学习反馈', 'title'), close)
+    const form = node('form')
+    form.autocomplete = 'off'
+    const label = node('label', '反馈查看码')
+    const password = node('input', '', 'password')
+    label.htmlFor = password.id
+    password.type = 'password'
+    password.autocomplete = 'off'
+    password.required = password.autofocus = true
+    password.placeholder = '输入反馈查看码'
+    const unlock = node('button', '查看反馈', 'unlock')
+    unlock.className = 'primary'
+    form.append(label, password, node('p', '在管理员电脑双击「查看反馈码」获取。请勿输入课程口令或 GitHub 令牌。'), unlock)
+    const tools = node('div', '', 'tools')
+    const filter = node('select', '', 'filter')
+    filter.setAttribute('aria-label', '按反馈类别筛选')
+    filter.add(new Option('全部反馈', ''))
+    for (const type of ['内容需求','功能建议','使用体验','问题反馈','其他']) filter.add(new Option(type, type))
+    const refresh = node('button', '刷新', 'refresh')
+    tools.append(filter, refresh)
+    const status = node('p', '', 'status')
+    status.setAttribute('role', 'status')
+    const error = node('p', '', 'error')
+    error.setAttribute('role', 'alert')
+    const items = node('div', '', 'items')
+    items.tabIndex = 0
+    items.setAttribute('aria-label', '反馈列表，按最新提交排列')
+    const pages = node('div', '', 'pages')
+    const prev = node('button', '上一页', 'prev')
+    const page = node('span')
+    const next = node('button', '下一页', 'next')
+    pages.append(prev, page, next)
+    tools.hidden = items.hidden = pages.hidden = true
+    dialog.append(heading, form, tools, status, error, items, pages)
+    document.body.append(dialog)
+    dialog.showModal()
+
+    let code = '', cursors = [undefined], following, category = ''
+    async function load(target) {
+      if (unlock.disabled || !dialog.open) return
+      error.textContent = ''
+      if (!form.hidden) {
+        code = password.value.trim()
+        password.value = ''
+        if (!code) {
+          code = ''
+          error.textContent = '请输入反馈查看码。请勿粘贴 GitHub 令牌。'
+          return password.focus()
+        }
+      }
+      password.disabled = unlock.disabled = filter.disabled = refresh.disabled = prev.disabled = next.disabled = true
+      status.textContent = '正在读取反馈…'
+      try {
+        const result = await window.loadFeedback(code, target.at(-1), filter.value)
+        if (!dialog.open) return
+        items.replaceChildren(...result.items.map(entry))
+        category = filter.value
+        cursors = target
+        following = result.next
+        form.hidden = true
+        tools.hidden = false
+        items.hidden = !result.items.length
+        pages.hidden = cursors.length === 1 && !following
+        page.textContent = '第 ' + cursors.length + ' 页'
+        status.textContent = result.items.length ? '本页 ' + result.items.length + ' 条 · 最新提交在前' :
+          (category ? '暂时没有「' + category + '」类反馈。' : '还没有收到反馈。同学在学习端提交后，就能在这里查看。')
+        items.scrollTop = dialog.scrollTop = 0
+      } catch (e) {
+        if (!dialog.open) return
+        if (!form.hidden) code = ''
+        filter.value = category
+        status.textContent = ''
+        error.textContent = e.message || '读取失败，请检查网络后重试。'
+      } finally {
+        password.disabled = unlock.disabled = filter.disabled = refresh.disabled = false
+        prev.disabled = cursors.length === 1
+        next.disabled = !following
+        if (dialog.open && !form.hidden) password.focus()
+      }
+    }
+    form.onsubmit = e => { e.preventDefault(); load([undefined]) }
+    filter.onchange = refresh.onclick = () => load([undefined])
+    prev.onclick = () => load(cursors.slice(0, -1))
+    next.onclick = () => load([...cursors, following])
+
+    function dismiss() {
+      code = password.value = ''
+      dialog.close()
+      dialog.remove()
+      items.replaceChildren()
+      window.removeEventListener('pagehide', dismiss)
+      document.querySelector('#logout').removeEventListener('click', dismiss, true)
+    }
+    close.onclick = dialog.oncancel = dismiss
+    window.addEventListener('pagehide', dismiss)
+    document.querySelector('#logout').addEventListener('click', dismiss, true)
+  }
+})()
