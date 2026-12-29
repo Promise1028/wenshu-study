@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>温书 · 课程管理</title>
+  <link rel="stylesheet" href="admin.css">
+  <script defer src="../library.js"></script>
+  <script defer src="publisher.js"></script>
+  <script defer src="admin.js"></script>
+</head>
+<body>
+  <svg class="art-def" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="mist" x2="1" y2=".3"><stop stop-color="#e8f2eb"/><stop offset="1" stop-color="#f8f4e7"/></linearGradient>
+      <linearGradient id="hills" x2="1" y2=".1"><stop stop-color="#e4efe7"/><stop offset="1" stop-color="#87b2a0"/></linearGradient>
+      <symbol viewBox="0 0 540 180" id="landscape">
+        <path fill="url(#mist)" d="M0 0h540v180H0z"/>
+        <circle cx="375" cy="70" r="37" fill="#e9bd70"/>
+        <path fill="#d4e5d9" d="M0 120Q41 99 87 111T200 86Q246 60 285 75L355 102Q395 117 460 54T540 43V180H0Z"/>
+        <path fill="url(#hills)" d="M0 138Q60 142 128 111T269 109Q311 121 339 110T401 86Q436 76 488 104T540 117V180H0Z"/>
+        <path fill="#f1f4eb" d="M0 141L151 127Q221 117 294 124T470 119L540 107V180H0Z"/>
+        <path fill="#9dbfae" d="M0 133Q111 94 184 121T292 141L235 143Q174 148 108 137T0 140Z"/>
+        <path fill="#508775" d="M540 79Q472 91 448 110T364 135L426 138L540 127Z"/>
+        <path fill="none" stroke="#97b4a6" stroke-linecap="round" d="M276 150h65m-9-7h34m-82 12h14m27 7h63m-27-12h13"/>
+        <path fill="#2e6a58" d="M540 117Q502 107 456 135T350 180H540Z"/>
+        <path fill="#23604f" d="M0 118Q40 115 110 146T247 180H0Z"/>
+        <path fill="none" stroke="#376e60" stroke-linecap="round" stroke-width="1.6" d="M267 45q8-3 15 5 5-9 13-9m12 19q6-2 10 3 3-6 9-7M246 62q5-1 8 3 3-5 8-5"/>
+        <g fill="#174f43">
+          <path d="M513 59l-10 23h5l-12 21h8l-14 21h19v18h6v-18h21l-15-21h8l-13-21h6Z"/>
+          <path d="M482 89l-8 18h4l-9 14h5l-11 15h16v11h5v-11h16l-12-15h6l-9-14h4Z"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+  <header><div class="wrap row">
+    <div class="brand row"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
+      <rect fill="#176655" width="40" height="40" rx="12"/>
+      <path fill="#fffdf2" d="M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z"/>
+      <path d="M19 13Q15 8 23 5q1 5-4 8" fill="#f6c872"/>
+    </svg>温书</div>
+    <span class="room">课程管理</span>
+    <a class="back" href="../">回学习页</a>
+    <button id="logout" hidden>退出</button>
+  </div></header>
+  <main>
+    <form id="login" autocomplete="off">
+    <div class="art" aria-hidden="true">
+      <svg class="land" viewBox="0 0 540 180"><use href="#landscape"/></svg>
+      <svg class="book" viewBox="0 0 190 106" width="190" height="106" fill="none">
+        
+        <path d="M41 63q23-16 54 4 28-21 55-4l19 24h-58q-16 13-32 0H21Z" fill="#196754"/>
+        <path d="M36 76V32q36-9 59 12 25-23 60-13v45q-33-10-60 6-27-16-59-6Z" fill="#fffdfa" stroke="#176655" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M95 44v38M48 45q16-3 34 5M48 57q16-3 34 5M107 51q16-9 34-7M107 62q16-8 26-7" stroke="#75a596" stroke-width="2" stroke-linecap="round"/>
+        <path d="M73 29q-13-7-10-20 13 1 10 20M77 28q2-13 13-13 0 12-13 13" fill="#509477"/>
+      </svg>
+    </div>
+      <h1>管理复习室</h1>
+      <p class="muted">仅限课程管理者，同学请回学习页。</p>
+      <label for="code">原课程口令</label>
+      <input id="code" type="password" autocomplete="off" required spellcheck="false" autocapitalize="none" placeholder="输入原课程口令">
+      <div class="row split">
+        <label for="token">GitHub 细粒度令牌</label>
+        <a href="https://github.com/settings/personal-access-tokens/new?name=Wenshu+Manager&amp;contents=write" target="_blank" rel="noopener noreferrer">创建专用令牌</a>
+      </div>
+      <input id="token" type="password" autocomplete="off" required spellcheck="false" autocapitalize="none" placeholder="粘贴令牌，请勿填写账号密码">
+      <p class="hint">仅选择 <b>wenshu-study</b> 仓库，授予 <b>Contents</b> 读写权限。请勿把令牌发给同学。</p>
+      <p id="error" role="alert"></p>
+      <button id="enter" type="submit" class="primary">进入管理</button>
+      <p class="privacy">口令和令牌仅在当前标签页内存中使用，退出或刷新即清除。</p>
+    </form>
+    <div id="manage" class="wrap" hidden>
+      <section class="intro">
+        <svg class="land" viewBox="0 0 540 180" aria-hidden="true"><use href="#landscape"/></svg>
+        <h1>课程资料</h1>
+        <p id="summary"></p>
+      </section>
+      <div class="toolbar row split">
+        <div role="status">
+          <strong id="publish-state"></strong>
+          <p id="live-hint" class="muted"></p>
+        </div>
+        <button id="refresh">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.8 6M20 4v7h-7"/></svg>刷新状态
+        </button>
+      </div>
+      <div id="message">
+        <p id="progress" role="status"></p>
+        <p id="publish-error" role="alert"></p>
+      </div>
+      <div class="picker">
+        <label for="chapter">当前章节</label>
+        <select id="chapter"></select>
+      </div>
+      <div class="columns">
+        <section class="card">
+          <h2>原始资料</h2>
+          <p class="muted">下架只改变学习页的可见性，保留原文件，随时可恢复。</p>
+          <div class="item">
+            <svg class="tile" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1zM12 6v14"/></svg>
+            <div><strong>课件</strong><p id="pages-state"></p></div>
+            <button data-kind="pages"></button>
+          </div>
+          <div class="item">
+            <svg class="tile" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3H4v18h15v-8M8 8h3M8 12h2M13 16l.5-3L20 6l2 2-6.5 7.5z"/></svg>
+            <div><strong>作业</strong><p id="questions-state"></p></div>
+            <button data-kind="questions"></button>
+          </div>
+        </section>
+        <section class="card">
+          <h2>补充资料</h2>
+          <p class="muted">支持 PDF、JPEG、PNG 和 WebP。每次一份，最多 24 MiB。</p>
+          <div class="upload-box">
+            <label class="pick" for="file">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
+              <span id="pick-label">选择文件</span>
+              <input id="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+            </label>
+            <button id="upload" class="primary" disabled>上传到本章</button>
+          </div>
+          <div class="row" id="draft" hidden>
+            <span id="filename"></span><button id="clear">取消选择</button>
+          </div>
+          <p id="file-error" role="alert"></p>
+          <div id="files"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="row"><button id="cancel" autofocus>取消</button><button id="confirm" class="danger">确认删除</button></div>
+  </dialog>
+</body>
+</html>
