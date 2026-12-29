@@ -49,8 +49,16 @@ window.Publisher=(()=>{
     let head,tree
     async function refresh(){
       const commit=await api(repo+'/commits/main')
-      const record=await api(repo+'/contents/catalog.bin?ref='+commit.sha)
-      const catalog=await lib.readCatalog(key,lib.from64(record.content))
+      const listing=await api(repo+'/git/trees/'+commit.commit.tree.sha)
+      const entry=listing.tree.find(f=>f.path==='catalog.bin'&&f.type==='blob')
+      if(!entry)throw Error('仓库缺少资料目录，请检查发布状态。')
+      const record=await api(repo+'/git/blobs/'+entry.sha)
+      let catalog
+      try{
+        const raw=lib.from64(record.content)
+        if(raw.length!==record.size||record.sha!==entry.sha)throw Error()
+        catalog=await lib.readCatalog(key,raw)
+      }catch{throw Error('加密资料目录不完整或无法解锁，请稍后刷新。')}
       head=commit.sha
       tree=commit.commit.tree.sha
       session.catalog=catalog
