@@ -1,0 +1,146 @@
+.ws-ink-frame{position:relative}
+.ws-ink-frame.ppt-text{container-type:inline-size;overflow:hidden}
+.ws-ink-frame.ppt-text>.prose{font-size:3.5cqw;line-height:1.9;padding:3cqw;margin:0;overflow-wrap:anywhere}
+.ws-ink-frame>.ws-ink-pad{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.ws-ink-frame>.ws-ink-pad.is-active{pointer-events:auto;touch-action:pinch-zoom;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ws-ink-frame>.ws-ink-pad.is-eraser{cursor:cell}
+.ws-ink{background:#f7faf7;color:#224339;padding:7px 9px 4px;border:1px solid #dce8df;border-radius:15px;font:14px/1.4 "Microsoft YaHei UI","PingFang SC",sans-serif;container-type:inline-size}
+.ws-ink-tools,.ws-ink-foot,.ws-ink-foot [role=group]{display:flex;gap:4px;align-items:center}
+.ws-ink-tools{justify-content:space-between;flex-wrap:wrap}
+.ws-ink button{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;background:transparent;min-height:42px;margin:0;padding:6px;gap:5px;border-radius:10px;color:#36574e;font-size:14px;line-height:1.35;cursor:pointer;touch-action:manipulation}
+.ws-ink-tools button{flex:1 1 auto;white-space:nowrap}
+.ws-ink button:focus-visible{outline:3px solid #d69733;outline-offset:1px}
+.ws-ink button:disabled{opacity:.4;cursor:default}
+.ws-ink button:hover:not(:disabled){background:#e9f2ec}
+.ws-ink-tools button[aria-pressed=true],.ws-ink-tools button[aria-pressed=true]:hover:not(:disabled){background:#176954;border-color:#176954;color:#fff;box-shadow:0 2px 4px #11473420}
+.ws-ink-tools [data-ink=clear]{color:#a04635}
+.ws-ink-foot{border-top:1px solid #e1e9e2;margin-top:5px;justify-content:space-between;padding-right:4px}
+.ws-ink-foot [role=group]{gap:0}
+.ws-ink-foot [role=status]{font-size:12px;text-align:right;color:#57736a;overflow-wrap:anywhere}
+.ws-ink-foot .ws-ink-error[role=status]{color:#a04635}
+.ws-ink-foot button{width:42px;border-radius:50%;padding:0}
+.ws-ink-foot button::before{display:block;content:"";height:19px;width:19px;border-radius:50%;background:#156653;box-shadow:inset 0 0 0 1px #1b393414}
+.ws-ink-foot [data-ink-color="1"]::before{background:#c73e36}
+.ws-ink-foot [data-ink-color="2"]::before{background:#3463be}
+.ws-ink-foot [data-ink-color="3"]::before{background:#f5bd18}
+.ws-ink-foot button[aria-pressed=true]::before{outline:2px solid #2d5849;outline-offset:3px}
+@container(max-width:470px){
+ .ws-ink-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ws-ink-tools button{padding-inline:1px;font-size:13px;gap:4px}
+ .ws-ink-foot{padding:0}
+ .ws-ink-foot button{width:40px}
+}
+@container(max-width:270px){
+ .ws-ink-foot{flex-direction:column;gap:0;padding-bottom:5px}
+ .ws-ink-tools button svg{display:none}
+}
+
+.lesson .picture{background:#f3f5f2;display:flex}
+.slide-stage{position:relative;border-radius:10px;background:#f3f5f2}
+.slide-stage:has(.picture[hidden]){aspect-ratio:1500/1061}
+.slide-message:not(:empty){position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:5px 12px;background:#153e35ed;color:white;border-radius:10px;font-size:14px;box-shadow:0 2px 10px #18362a1c}
+.slide-message button{min-height:34px;padding:4px 10px;color:var(--jade)}
+.reading-head,.answer-links,.answer-top{display:flex;align-items:center;gap:8px}
+.reading-head{flex-wrap:wrap;margin:0 0 12px}
+.reading-head>strong{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:16px}
+.read-toggle,.read-toggle:hover:not(:disabled){background:#176550;color:#fff;border:1px solid transparent}
+.read-toggle::before{content:"";width:15px;height:15px;border:2px solid currentColor;clip-path:polygon(0 0,40% 0,40% 36%,60% 36%,60% 0,100% 0,100% 40%,64% 40%,64% 60%,100% 60%,100% 100%,60% 100%,60% 64%,40% 64%,40% 100%,0 100%,0 60%,36% 60%,36% 40%,0 40%)}
+.answer-links:empty,.lesson:not(.is-full) .read-scale{display:none}
+.answer-links{max-width:100%;overflow:auto;white-space:nowrap;scrollbar-width:thin}
+.answer-links button,.answer-pin{flex:none;background:#ffedbb;border-color:#eed59a;color:#714912;min-height:36px;padding:6px 11px;font-size:14px}
+.answer-links .reference{background:#e6f2eb;color:#205948;border-color:#bed5c7}
+.slide-viewport{min-width:0;touch-action:pan-y pinch-zoom}
+.slide-stage img{width:100%;height:auto;display:block;pointer-events:none;user-select:none;-webkit-user-select:none}
+.slide-stage .picture{border:0;width:100%;padding:0;overflow:hidden}
+.is-full .slide-viewport:not(.enlarged){touch-action:none}
+.slide-stage .ws-ink-pad.is-active{touch-action:none}
+.lesson.save-failed .ws-ink-foot [role=status],body:has(#volatile:not([hidden])) .lesson .ws-ink-foot [role=status]{display:block;font-size:0;color:#a04635}
+.lesson.save-failed .ws-ink-foot [role=status]:after,body:has(#volatile:not([hidden])) .lesson .ws-ink-foot [role=status]:after{content:"暂存于本页";font-size:12px}
+.slide-viewport.enlarged{touch-action:auto}
+.enlarged .picture{cursor:zoom-out}
+.slide-pins{position:absolute;inset:0;pointer-events:none}
+.slide-stage:has(.is-active) .answer-pin{pointer-events:none;opacity:.5}
+.slide-pins .answer-pin{position:absolute;right:0;transform:translateY(-50%);border:0;border-left:3px solid #c48a28;border-radius:7px 0 0 7px;min-height:29px;min-width:23px;padding:2px 5px;font-weight:bold;box-shadow:0 2px 5px #62522224;pointer-events:auto}
+#original mark,.slide-answer blockquote{color:#664316;background:#fff1c9}
+#original mark:after{content:attr(data-label);font-size:13px;color:#8c5117;border-bottom:1px solid #d7ae77;margin-inline:6px}
+dialog.slide-answer{width:min(94vw,680px);max-height:86vh;max-height:86dvh;color:#15382e;background:#fff;border-radius:18px;padding:0;border:0;overscroll-behavior:contain;overflow:auto;margin:auto}
+.answer-top{padding:10px 18px;justify-content:space-between;position:sticky;top:0;background:#f1f7f2;border-bottom:1px solid #dae7de}
+.answer-body{padding:18px 22px 26px;line-height:1.85;overflow-wrap:anywhere}
+.answer-body .prose{white-space:pre-wrap;overflow:auto}
+.answer-body table{border-collapse:collapse;white-space:nowrap}
+.answer-body td,.answer-body th{border:1px solid #d9e3db;padding:3px 8px}
+.answer-body h3{font-size:16px;color:#10604a;margin:18px 0 4px}
+.answer-body blockquote{margin:5px 0 0;padding:8px 14px;border-radius:8px}
+html.reading-full,html.reading-full body{overflow:hidden;overscroll-behavior:none}
+.lesson.card.is-full{
+ position:fixed;inset:0;z-index:5000;box-sizing:border-box;margin:0;max-width:none;width:100%;height:100vh;height:100dvh;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;
+ grid-template-areas:"head head" "slide slide" "ink pager";gap:9px 14px;
+ padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ border:none;border-radius:0;overflow:hidden;background:#112d29;color:#f1f6f3
+}
+.lesson.is-full>:not(.reading-head,.pager,.ws-ink,.slide-viewport,.slide-answer){display:none!important}
+.is-full .reading-head{grid-area:head;margin:0}
+.is-full .read-toggle,.is-full .read-scale{border:1px solid #60847a;background:#1d433b;color:#fff}
+.is-full .read-toggle:hover:not(:disabled),.is-full .read-scale:hover:not(:disabled){color:#fff;background:#315d54}
+.is-full .pager{grid-area:pager;justify-content:center;flex-wrap:nowrap;align-self:center;gap:7px;margin:0;color:#15382e}
+.is-full .pager span{color:#d6eae4;font-size:14px}
+.is-full .pager input{width:57px;text-align:center;padding:6px 2px;min-height:42px;font-size:16px}
+.is-full .pager button{white-space:nowrap;padding:7px 10px}
+.is-full .slide-viewport{grid-area:slide;display:flex;min-height:0;overflow:auto;overscroll-behavior:contain}
+.is-full .slide-stage{flex:none;margin:auto;box-shadow:0 4px 16px #0a201d44}
+.is-full .slide-pins .answer-pin{right:var(--flag-offset,0px)}
+.is-full .ws-ink{grid-area:ink;align-self:center;padding:3px 6px}
+.is-full .ws-ink-tools,.is-full .ws-ink-foot{display:flex;flex-wrap:nowrap;gap:2px}
+.is-full .ws-ink-foot{margin:0}
+.is-full .ws-ink-foot button{min-height:37px}
+.is-full .ws-ink-tools button{padding:3px;font-size:14px}
+@media(min-width:1050px){
+ .is-full .ws-ink{display:flex;max-width:920px;margin:auto;width:100%;gap:9px;align-items:center}
+ .is-full .ws-ink-tools{flex:1}
+ .is-full .ws-ink-foot{border:none}
+ .is-full .ws-ink-foot button{width:36px}
+ .is-full .ws-ink-foot [role=status]{max-width:130px}
+}
+@media(max-width:1049px){
+ .lesson.card.is-full{grid-template-areas:"head" "slide" "ink" "pager";grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
+ .is-full .ws-ink{width:100%;max-width:700px;margin:auto}
+}
+@media(max-width:630px){
+ .reading-head{gap:6px}
+ .reading-head>strong{font-size:14px}
+ .reading-head button{padding:6px 9px;min-height:40px}
+ .reading-head .answer-links{order:2;width:100%}
+ .answer-links button{min-height:34px}
+ .lesson.card.is-full{gap:6px;padding-inline:6px}
+ .is-full .pager{gap:5px}
+ .is-full .pager button{padding-inline:8px}
+ .is-full .ws-ink-foot button{width:37px}
+ .is-full .ws-ink-tools button{font-size:13px;gap:3px;min-width:0}
+ .is-full .ws-ink-tools button svg{display:none}
+ .slide-pins .answer-pin{min-width:17px;min-height:22px;font-size:12px;padding:1px 3px}
+}
+@media(max-height:510px) and (min-width:550px){
+ .lesson.card.is-full{grid-template-areas:"head pager" "slide slide" "ink ink";grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding-block:4px}
+ .is-full .reading-head{flex-wrap:nowrap;gap:5px}
+ .is-full .reading-head>strong{display:none}
+ .is-full .reading-head .answer-links{order:0;width:auto;margin-right:auto}
+ .is-full .ws-ink{display:flex;max-width:790px;gap:6px;padding:1px 5px}
+ .is-full .ws-ink-tools{flex:1}
+ .is-full .ws-ink-foot{border:none}
+ .is-full .ws-ink-foot [role=status]:not(.ws-ink-error){display:none}
+ .is-full .ws-ink-foot button{width:33px}
+ .is-full .pager,.is-full .reading-head{gap:4px}
+ .is-full .reading-head button,.is-full .pager button,.is-full .pager input,.is-full .ws-ink button{font-size:13px;min-height:36px;padding:4px 6px;white-space:nowrap}
+ .is-full .pager input{width:43px}
+}
+@media(max-height:510px) and (min-width:550px) and (max-width:670px){
+ .is-full .pager span,.is-full .read-toggle:before,.is-full .ws-ink-tools button svg{display:none}
+}
+@media(max-width:360px){
+ .is-full .pager button{font-size:13px;padding-inline:6px}
+ .is-full .pager input{width:42px}
+}
+@media(max-width:720px),(max-height:510px){
+ .slide-pins .answer-pin{min-width:16px;min-height:16px;font-size:11px;line-height:1.2;padding:2px;border-left-width:2px}
+}

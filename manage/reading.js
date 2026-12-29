@@ -1,0 +1,722 @@
+'use strict'
+window.createReading=async function(course,key,pass){
+ const $=selector=>document.querySelector(selector), reader=$('#reader')
+ let ci,chapter,index,selected='',returnTo
+ const toast=message=>alert(message)
+ function button(text,fn,cls=''){
+   const b=el('button',text,cls)
+   b.type='button'
+   b.onclick=fn
+   return b
+ }
+const el=(tag,text='',cls='')=>{
+  const element=document.createElement(tag)
+  element.textContent=text
+  element.className=cls
+  return element
+}
+function formatted(text,cls='prose'){
+  const box=el('div','',cls)
+  const lines=text.split('\n')
+  for(let i=0;i<lines.length;){
+    const parts=lines[i].split('｜')
+    if(parts.length<2||!lines[i+1]?.includes('｜')){
+      box.append(lines[i++]+(i<lines.length?'\n':''))
+      continue
+    }
+    const table=el('table')
+    const head=table.createTHead().insertRow()
+    for(const cell of parts)head.append(el('th',cell.trim()))
+    const body=table.createTBody()
+    i++
+    while(i<lines.length && lines[i].split('｜').length===parts.length){
+      const row=body.insertRow()
+      for(const cell of lines[i++].split('｜'))row.append(el('td',cell.trim()))
+    }
+    box.append(table)
+  }
+  return box
+}
+const utf8=new TextEncoder(),decode=new TextDecoder()
+const bytes=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))
+function b64(input){
+  let text=''
+  const arr=new Uint8Array(input)
+  for(let i=0;i<arr.length;i+=16384)text+=String.fromCharCode(...arr.subarray(i,i+16384))
+  return btoa(text)
+}
+const salt=bytes('bXxqhdzuGnrLAK1nd8DU0A==')
+async function asset(id,controller=new AbortController(),priority='auto'){
+  const timer=setTimeout(()=>controller.abort(),25000)
+  try{
+    const response=await fetch('../95ccc9493105/'+id+'.bin',{priority,signal:controller.signal,credentials:'omit',redirect:'error'})
+    if(!response.ok)throw new Error('network')
+    return new Uint8Array(await response.arrayBuffer())
+  }finally{clearTimeout(timer)}
+}
+let courseKey,bookKey,bookId,pending=Promise.resolve()
+const entries=new Map()
+const storageKey=key=>key
+const store={
+  get:key=>entries.get(key)??null,
+  put(key,raw){
+    entries.set(key,raw)
+    $('#save-state').textContent='正在保存…'
+    pending=pending.then(async()=>{
+      if(entries.get(key)!==raw)return
+      try{
+        localStorage.setItem(bookId+key,await seal(key,raw))
+        if(!$('#volatile').hidden)return
+        $('#save-state').textContent='已保存至本机'
+      }catch{storageIssue()}
+    })
+  }
+}
+function storageIssue(){
+  $('#volatile').hidden=false
+  document.querySelector('.lesson')?.classList.add('save-failed')
+  $('#save-state').textContent='暂存于本页'
+}
+async function derive(pass){
+  const input=await crypto.subtle.importKey('raw',utf8.encode(pass),'PBKDF2',false,['deriveBits'])
+  const data=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},input,256)
+  return crypto.subtle.importKey('raw',data,'AES-GCM',false,['decrypt','encrypt'])
+}
+async function unlock(secret,key,encoded){
+  const data=typeof encoded==='string'?bytes(encoded):encoded
+  const result=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:utf8.encode(key)},secret,data.subarray(12))
+  return new Uint8Array(result)
+}
+async function seal(key,text){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf8.encode(key)},bookKey,utf8.encode(text))
+  return b64(iv)+b64(data)
+}
+async function restore(profile,code){
+  bookKey=await derive(JSON.stringify(['manager-ink',profile,code]))
+  bookId='ws.manager.'+b64(await crypto.subtle.digest('SHA-256',utf8.encode(b64(salt)+profile)))+':'
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const name=localStorage.key(i)
+      if(!name?.startsWith(bookId))continue
+      const key=name.slice(bookId.length)
+      try{entries.set(key,decode.decode(await unlock(bookKey,key,localStorage.getItem(name))))}
+      catch{$('#save-state').textContent='部分旧记录未能读取'}
+    }
+    localStorage.setItem(bookId+'check','')
+    localStorage.removeItem(bookId+'check')
+  }catch{storageIssue()}
+}
+;(function(){
+ const bindings=new WeakMap(), peers=new Set()
+ const tools=[['browse','浏览','M7 11V6a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-12 5l-4-6a1.6 1.6 0 0 1 2-2l2 2v-3'],
+  ['pen','笔','M4 16L16 4a3 3 0 0 1 4 4L8 20l-5 1 1-5M14 6l4 4'],
+  ['highlight','荧光笔','M19 3l-9 9 4 4 8-8M10 12l-3 1-4 5h8l3-3M3 21h18'],
+  ['erase','橡皮','M3 13l10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3M7 9l9 9M11 21h10'],
+  ['undo','撤销','M8 4l-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3'],
+  ['clear','清空','M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7']]
+ const colors=[['墨绿','#156653'],['朱红','#c73e36'],['蓝色','#3463be'],['金黄','#f5bd18']]
+ const widths={pen:2.3,highlight:18,erase:28}
+ function valid(s){
+  return s && Object.hasOwn(widths,s.tool) && Number.isInteger(s.color) && colors[s.color] &&
+   s.width>0 && s.width<=1 && typeof s.width==='number' &&
+   Array.isArray(s.points) && s.points.length>=2 && s.points.length%2===0 &&
+   s.points.every(n=>Number.isInteger(n)&&n>=0&&n<=10000)
+ }
+
+ window.wenshuInk=function(mount,img,key){
+  if(!mount || !img?.parentElement || typeof key!=='string' || !key.trim())return
+  bindings.get(mount)?.()
+  bindings.get(img)?.()
+  const frame=img.parentElement
+  let storageKey='wenshu.ink.v1:'+key
+  const pad=document.createElement('canvas'), ctx=pad.getContext('2d')
+  const cache=document.createElement('canvas'), base=cache.getContext('2d')
+  const controller=new AbortController()
+  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:controller.signal})
+  let strokes=[], mode='browse', color=0, drawing=null, pointer=null, pending=0
+  let ready=false, issue='', area=null
+  const options={pen:0,highlight:3}
+  frame.classList.add('ws-ink-frame')
+  pad.className='ws-ink-pad'
+  pad.setAttribute('aria-label','个人手写标注层')
+  frame.append(pad)
+  mount.classList.add('ws-ink')
+  mount.innerHTML=`<div class="ws-ink-tools" role="group" aria-label="手写标注">
+    ${tools.map(([id,name,path])=>`<button type="button" data-ink="${id}" title="${name}">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${name}</button>`).join('')}
+   </div>
+   <div class="ws-ink-foot">
+    <div role="group" aria-label="标注颜色">${colors.map(([name],i)=>`<button type="button" data-ink-color="${i}" aria-label="${name}" title="${name}"></button>`).join('')}</div>
+    <span role="status"></span>
+   </div>`
+  const note=mount.querySelector('[role=status]')
+  function toolbar(){
+   pad.classList.toggle('is-active',ready && mode!=='browse')
+   pad.classList.toggle('is-eraser',mode==='erase')
+   for(const b of mount.querySelectorAll('[data-ink]')){
+    const id=b.dataset.ink
+    if(id==='undo'||id==='clear') b.disabled=!strokes.length || !!drawing
+    else {
+     b.disabled=!ready && id!=='browse'
+     b.setAttribute('aria-pressed',String(mode===id))
+    }
+   }
+   for(const b of mount.querySelectorAll('[data-ink-color]')){
+    b.disabled=!ready
+    b.setAttribute('aria-pressed',String(Number(b.dataset.inkColor)===color && mode!=='erase'))
+   }
+   note.classList.toggle('ws-ink-error',!!issue)
+   note.textContent=issue || (!ready?(img.complete?'图片不可用，暂时无法标注':'等待图片加载…'):
+    '本机笔迹'+(!frame.closest('.slide-stage')?'':mode==='browse'?' · 左右滑翻页':' · 双指翻页'))
+  }
+
+  // Store ten-thousandths of the image size, independent of the surrounding margins.
+  function draw(c,s){
+   const {x,y,w,h}=area, p=s.points
+   c.save()
+   c.beginPath()
+   c.rect(x,y,w,h)
+   c.clip()
+   c.globalCompositeOperation=s.tool==='erase'?'destination-out':'source-over'
+   c.globalAlpha=s.tool==='highlight' ? .35 : 1
+   c.strokeStyle=colors[s.color][1]
+   c.lineCap=c.lineJoin='round'
+   c.lineWidth=s.width*w
+   c.beginPath()
+   c.moveTo(x+w*p[0]/10000,y+h*p[1]/10000)
+   for(let i=2;i<p.length;i+=2)c.lineTo(x+w*p[i]/10000,y+h*p[i+1]/10000)
+   if(p.length===2)c.lineTo(x+w*p[0]/10000+.01,y+h*p[1]/10000)
+   c.stroke()
+   c.restore()
+  }
+  function paint(){
+   pending=0
+   if(!ready)return
+   ctx.clearRect(0,0,pad.width,pad.height)
+   ctx.drawImage(cache,0,0)
+   if(drawing)draw(ctx,drawing)
+  }
+  function rebuild(){
+   if(ready){
+    base.clearRect(0,0,cache.width,cache.height)
+    for(const stroke of strokes)draw(base,stroke)
+    paint()
+   }
+   toolbar()
+  }
+  function fit(){
+   const r=img.getBoundingClientRect(), box=pad.getBoundingClientRect()
+   ready=!!(ctx && base && (img.tagName!=='IMG'||img.complete&&img.naturalWidth) && r.width && r.height && box.width && box.height)
+   if(!ready){area=null;pad.width=0; toolbar(); return}
+   const scale=Math.min(devicePixelRatio||1,2.5,((navigator.deviceMemory||4)<=2?1600:2304)/Math.max(box.width,box.height))
+   if(area && pad.width===Math.round(box.width*scale) && pad.height===Math.round(box.height*scale) &&
+      area.w===r.width*scale && area.h===r.height*scale &&
+      area.x===(r.left-box.left)*scale && area.y===(r.top-box.top)*scale)return
+   pad.width=cache.width=Math.round(box.width*scale)
+   pad.height=cache.height=Math.round(box.height*scale)
+   area={x:(r.left-box.left)*scale,y:(r.top-box.top)*scale,w:r.width*scale,h:r.height*scale}
+   rebuild()
+  }
+  function read(){
+   try{
+    const raw=(store.get(storageKey))||'[]'
+    const data=JSON.parse(raw)
+    if(!Array.isArray(data) || !data.every(valid))throw Error()
+    strokes=data;issue=''
+   }catch{
+    strokes=[]
+    issue='本机标注读取失败，请检查浏览器存储权限'
+   }
+   rebuild()
+  }
+  function save(){
+   try{
+    const raw=JSON.stringify(strokes)
+    store.put(storageKey,raw)
+    issue=''
+    for(const other of peers)if(other!==refresh)other(storageKey)
+   }catch{
+    issue='未能保存标注，请检查本机存储空间与权限'
+   }
+   rebuild()
+  }
+  function refresh(changed){
+   if((changed===storageKey || changed===null) && !drawing)read()
+  }
+  on(window,'storage',e=>refresh(e.key))
+  on(window,'wenshu-refresh',()=>refresh(null))
+  peers.add(refresh)
+  on(mount,'click',e=>{
+   const b=e.target.closest('button')
+   if(!b || b.disabled || drawing)return
+   const id=b.dataset.ink
+   if(id==='undo'){strokes.pop();save();return}
+   if(id==='clear'){
+    if(confirm('清空本页在此浏览器中的全部标注？清空后无法撤销。')){
+     strokes=[];save()
+    }
+    return
+   }
+   if(id)mode=id
+   else {
+    if(mode!=='highlight')mode='pen'
+    options[mode]=Number(b.dataset.inkColor)
+   }
+   if(mode==='pen'||mode==='highlight')color=options[mode]
+   toolbar()
+  })
+
+  function point(e){
+   const r=img.getBoundingClientRect()
+   if(!r.width || !r.height)return
+   const unit=n=>Math.max(0,Math.min(10000,Math.round(n*10000)))
+   const x=unit((e.clientX-r.left)/r.width), y=unit((e.clientY-r.top)/r.height)
+   const p=drawing.points
+   if(p.at(-2)!==x || p.at(-1)!==y)p.push(x,y)
+  }
+  const block=e=>{e.preventDefault();e.stopPropagation()}
+  on(pad,'click',block)
+  on(pad,'contextmenu',block)
+  on(pad,'pointerdown',e=>{
+   block(e)
+   if(pointer!==null || !ready || mode==='browse' || e.button!==0)return
+   const r=img.getBoundingClientRect()
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return
+   pad.setPointerCapture(e.pointerId)
+   pointer=e.pointerId
+   drawing={tool:mode,color,width:Math.min(1,widths[mode]/r.width),points:[]}
+   point(e)
+   toolbar()
+   paint()
+  })
+  on(pad,'pointermove',e=>{
+   if(e.pointerId!==pointer)return
+   block(e)
+   for(const sample of e.getCoalescedEvents?.()||[])point(sample)
+   point(e)
+   if(!pending)pending=requestAnimationFrame(paint)
+  })
+  function finish(e){
+   if(e.pointerId!==pointer)return
+   if(e.type==='pointerup'){
+    block(e)
+    point(e)
+    strokes.push(drawing)
+   }
+   pointer=null; drawing=null
+   if(e.type==='pointerup')save()
+   else rebuild()
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])on(pad,event,finish)
+  const size=new ResizeObserver(fit)
+  size.observe(frame)
+  size.observe(img)
+  if(!img.complete){on(img,'load',fit);on(img,'error',fit)}
+  on(window,'resize',fit)
+  const removed=new MutationObserver(()=>{
+   if(!img.isConnected || !mount.isConnected || !pad.isConnected || img.parentElement!==frame)destroy()
+  })
+  removed.observe(document.body,{childList:true,subtree:true})
+  function destroy(){
+   if(controller.signal.aborted)return
+   removed.disconnect()
+   size.disconnect()
+   controller.abort()
+   cancelAnimationFrame(pending)
+   peers.delete(refresh)
+   bindings.delete(mount)
+   bindings.delete(img)
+   pad.width=cache.width=0
+   pad.remove()
+   frame.classList.remove('ws-ink-frame')
+   mount.classList.remove('ws-ink')
+   mount.replaceChildren()
+  }
+  bindings.set(mount,destroy)
+  bindings.set(img,destroy)
+  read()
+  fit()
+  function cancelStroke(){
+   if(pointer===null)return
+   if(pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer)
+   pointer=null
+   drawing=null
+   rebuild()
+  }
+  function setPage(next,key){
+   // Change both image and stroke ownership before the next paint.
+   if(pointer!==null && pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer)
+   pointer=null
+   drawing=null
+   cancelAnimationFrame(pending)
+   pending=0
+   bindings.delete(img)
+   size.unobserve(img)
+   img.replaceWith(next)
+   img=next
+   bindings.set(img,destroy)
+   size.observe(img)
+   storageKey='wenshu.ink.v1:'+key
+   read()
+  }
+  return {destroy,setPage,cancelStroke}
+ }
+})()
+// Offsets refer to the original text. No slide text or answer is embedded here.
+const slideEvidence={"0-13-1":[44,61,256],"0-14-1":[35,63,352],"0-15-1":[96,120,402],"0-16-1":[50,75,297],"0-17-1":[21,42,301],"0-18-1":[32,45,406],"0-19-2":[71,91,384],"0-20-2":[135,153,502],"0-22-3":[26,45,262],"0-23-4":[27,39,234],"0-24-4":[27,36,214],"0-25-4":[27,43,224],"0-26-4":[27,43,234],"0-27-4":[27,36,246],"0-28-4":[27,36,234],"0-29-4":[27,33,230],"0-30-4":[27,38,230],"0-31-4":[27,36,235],"1-5-1":[50,72,238],"1-5-3":[103,125,372],"1-9-1":[37,58,238],"1-9-3":[89,111,372],"1-11-3":[47,65,263],"1-12-2":[62,76,405],"1-13-2":[97,111,390],"1-14-2":[35,55,394],"1-14-3":[88,108,706],"1-15-4":[33,49,257],"1-16-5":[20,36,257],"1-17-6":[82,107,540],"1-18-6":[76,107,361],"1-20-6":[21,30,244],"1-28-7":[19,38,341],"1-29-7":[142,161,347],"1-30-7":[132,162,349],"1-34-9":[162,177,777],"1-35-9":[26,41,310],"1-48-8":[35,59,314],"1-50-8":[30,43,304],"1-66-10":[55,81,305],"1-67-10":[26,36,322],"1-68-10":[36,60,385],"2-5-1":[32,52,240],"2-6-1":[97,120,464],"2-24-2":[98,115,373],"2-25-2":[93,104,231],"2-27-2":[194,205,659],"2-30-2":[118,142,438],"2-31-2":[198,225,660],"2-34-3":[100,122,378],"2-35-3":[51,72,874],"2-36-4":[108,116,413],"2-37-4":[59,85,295],"2-38-4":[35,43,300],"2-39-4":[78,97,281],"2-40-4":[103,123,259],"2-47-5":[108,120,244],"2-48-5":[83,93,225],"2-54-6":[44,66,257],"2-55-6":[23,34,320],"2-56-6":[23,31,320],"2-57-6":[36,44,297],"2-59-7":[26,47,223],"2-60-7":[37,54,348],"2-63-8":[126,144,348],"2-64-8":[49,73,767],"2-65-8":[49,62,709],"2-76-9":[215,232,600],"2-77-9":[85,99,383],"2-86-10":[56,69,448],"2-88-10":[84,120,756],"3-10-1":[25,44,297],"3-17-2":[103,128,506],"3-18-2":[34,58,307],"3-25-8":[206,224,607],"3-26-8":[51,62,331],"3-27-8":[26,36,281],"3-30-3":[149,172,477],"3-31-3":[49,61,392],"3-32-3":[205,215,934],"3-33-3":[64,80,369],"3-34-3":[64,80,406],"3-35-3":[64,80,406],"3-37-9":[245,258,347],"3-38-9":[124,145,359],"3-39-4":[284,303,489],"3-40-4":[177,191,301],"3-45-4":[123,138,280],"3-45-5":[52,70,451],"3-46-4":[38,53,322],"3-46-5":[54,65,748],"3-48-5":[14,23,173],"3-49-10":[188,211,601],"3-50-10":[234,246,759],"3-61-7":[94,101,264],"3-62-7":[51,58,264],"3-63-7":[51,58,264],"3-64-7":[199,210,410],"3-65-7":[51,58,264],"3-66-7":[77,106,840],"3-67-7":[95,112,328],"3-68-7":[51,58,264],"3-69-7":[61,78,338],"3-70-7":[36,48,264],"3-71-7":[45,65,380],"3-73-6":[118,140,487],"3-74-6":[127,151,721],"3-75-6":[163,173,692],"3-75-11":[186,206,436],"3-76-11":[336,343,836],"4-3-1":[134,160,708],"4-4-2":[99,126,325],"4-5-2":[138,152,510],"4-6-2":[32,47,288],"4-7-2":[32,50,288],"4-8-3":[42,70,281],"4-9-3":[93,117,364],"4-10-3":[30,38,267],"4-11-3":[30,38,283],"4-12-3":[30,49,288],"4-13-3":[30,40,288],"4-14-3":[30,40,293],"4-16-4":[49,78,314],"4-17-4":[40,61,307],"4-18-4":[40,60,323],"4-19-5":[0,11,961],"4-20-5":[183,197,395],"4-20-7":[303,317,741],"4-21-5":[33,52,293],"4-22-6":[30,54,308],"4-23-6":[59,79,319],"4-24-6":[30,52,319],"4-25-6":[44,72,304],"4-26-6":[134,147,527],"4-27-6":[36,48,358],"4-28-7":[34,65,327],"4-47-8":[97,115,374],"4-47-9":[121,139,441],"4-48-8":[67,90,305],"4-49-8":[149,165,509],"4-49-9":[179,189,592],"4-55-9":[60,77,373],"4-61-9":[264,281,673],"4-62-9":[21,42,147],"4-63-9":[28,50,226],"4-64-9":[371,393,861],"4-65-9":[151,167,636],"5-3-1":[65,88,297],"5-4-1":[215,232,680],"5-5-2":[21,29,225],"5-6-2":[22,34,225],"5-7-2":[39,46,280],"5-8-2":[39,46,280],"5-9-2":[22,29,218],"5-10-3":[106,121,327],"5-11-3":[108,125,480],"5-12-3":[123,132,452],"5-59-4":[110,130,583],"5-60-4":[93,105,376],"5-64-5":[213,229,747],"5-65-5":[29,38,223],"5-66-5":[68,82,538],"5-67-5":[133,145,716],"5-69-5":[87,109,466],"6-9-1":[86,110,283],"6-10-1":[204,225,649],"6-11-1":[19,42,230],"6-12-1":[182,204,595],"6-13-1":[51,70,293],"6-16-2":[175,194,225],"6-17-2":[120,142,590],"6-18-2":[86,106,426],"6-22-2":[64,79,260],"6-23-2":[128,145,683],"6-24-2":[143,164,618],"6-35-3":[91,113,593],"6-36-3":[123,139,591],"6-37-3":[83,105,426],"6-39-3":[71,87,211],"6-40-3":[147,165,681],"6-41-3":[135,150,594],"6-42-3":[189,203,596],"7-3-1":[102,124,301],"7-4-1":null,"7-5-1":[36,55,250],"7-7-2":[83,102,381],"7-8-2":null,"7-9-2":[194,205,591],"7-10-2":[245,272,311],"7-11-2":[113,122,543],"7-12-2":[48,57,673],"7-13-2":null,"7-14-2":[84,113,408],"7-15-2":null,"7-16-2":[28,52,254],"7-23-3":[35,60,291],"7-24-3":[35,55,275],"7-25-3":[46,64,269],"7-26-3":[35,62,291],"7-32-5":[189,202,426],"7-33-5":[145,165,616],"7-34-5":[159,184,569],"7-35-5":[340,374,897],"7-36-5":null,"7-37-5":[388,402,804],"7-43-4":[84,110,377],"7-44-4":[69,94,306],"7-49-4":[153,178,279]}
+function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
+  const full=()=>section.classList.contains('is-full')
+  const header=el('div','','reading-head'), links=el('div','','answer-links')
+  const toggle=button('全屏阅读',()=>full()?exit():enter(),'read-toggle')
+  const zoom=button('放大',()=>scale(!large),'read-scale')
+  const title=el('strong',chapter.title)
+  header.append(title,links,zoom,toggle)
+  section.insertBefore(header,bar)
+  const viewport=el('div','','slide-viewport'), pins=el('div','','slide-pins')
+  stage.before(viewport)
+  viewport.append(stage)
+  stage.append(pins)
+  const detail=el('dialog','','slide-answer')
+  detail.onclose=()=>detail.remove()
+  let large=false, wasNative=false, prior
+  const controller=new AbortController()
+  const on=(node,event,fn)=>node.addEventListener(event,fn,{capture:true,signal:controller.signal})
+  function fit(){
+    if(!full())return
+    const width=Math.min(viewport.clientWidth,viewport.clientHeight*1500/1061)
+    const pixels=Math.floor(width*(large?(width<600?2.25:1.55):1))
+    stage.style.width=pixels+'px'
+    stage.style.setProperty('--flag-offset',Math.max(-23,Math.min(0,(pixels-viewport.clientWidth)/2))+'px')
+  }
+  const size=new ResizeObserver(fit)
+  size.observe(viewport)
+  function scale(value){
+    large=value
+    viewport.classList.toggle('enlarged',large)
+    zoom.textContent=large?'适应屏幕':'放大'
+    fit()
+    viewport.scrollTo(0,0)
+  }
+  function enter(){
+    prior=document.activeElement
+    section.classList.add('is-full')
+    document.documentElement.classList.add('reading-full')
+    toggle.textContent='退出全屏'
+    toggle.focus({preventScroll:true})
+    fit()
+    // Keep the CSS viewport on browsers that deny native fullscreen (e.g. iPhone).
+    if(section.requestFullscreen && document.fullscreenEnabled)
+      section.requestFullscreen().catch(()=>{})
+  }
+  function exit(){
+    if(!full())return
+    detail.close()
+    if(document.fullscreenElement===section)document.exitFullscreen().catch(()=>{})
+    wasNative=false
+    section.classList.remove('is-full')
+    document.documentElement.classList.remove('reading-full')
+    stage.style.width=''
+    scale(false)
+    toggle.textContent='全屏阅读'
+    prior?.focus({preventScroll:true})
+    onExit?.()
+  }
+  on(document,'fullscreenchange',()=>{
+    if(document.fullscreenElement===section){
+      wasNative=true
+      if(!full())document.exitFullscreen().catch(()=>{})
+    }else if(wasNative)exit()
+  })
+  on(document,'keydown',e=>{
+    if(!full()||detail.open)return
+    if(e.key==='Escape'){e.preventDefault();exit()}
+    else if(!section.contains(e.target)&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)
+  })
+  function showAnswer(p,q,pos,label){
+    const top=el('div','','answer-top')
+    top.append(el('strong','第 '+p.number+' 页 · '+label),button('关闭',()=>detail.close()))
+    const body=el('div','','answer-body')
+    if(pos)body.append(el('small','本页要点或计算依据'),el('blockquote',p.text.slice(pos[0],pos[1])))
+    else body.append(el('p','本页提供相关背景，作答请结合其他课件页。'))
+    body.append(el('h3','作业第 '+q.number+' 题'),formatted(q.text),el('h3','参考答案'),formatted(q.answer))
+    detail.replaceChildren(top,body)
+    detail.setAttribute('aria-label',label)
+    section.append(detail)
+    detail.showModal()
+  }
+  function render(p){
+    detail.close()
+    links.replaceChildren()
+    pins.replaceChildren()
+    viewport.scrollTo(0,0)
+    const matches=[]
+    for(const q of chapter.questions){
+      const key=ci+'-'+p.number+'-'+q.number
+      if(!Object.hasOwn(slideEvidence,key))continue
+      const pos=slideEvidence[key],label='第 '+q.number+' 题'+(pos?'答案':'相关')
+      const open=()=>showAnswer(p,q,pos,label)
+      const link=button(label,open,pos?'evidence':'reference')
+      link.setAttribute('aria-haspopup','dialog')
+      links.append(link)
+      if(!pos)continue
+      matches.push({pos,label})
+      if(pos[2]!=null){
+        const pin=button(String(q.number),open,'answer-pin')
+        pin.title=label
+        pin.setAttribute('aria-label',label+'，查看依据')
+        pin.style.top=pos[2]/10+'%'
+        pins.append(pin)
+      }
+    }
+    if(!matches.length)return
+    original.replaceChildren()
+    let end=0
+    for(const {pos,label} of matches.sort((a,b)=>a.pos[0]-b.pos[0])){
+      if(pos[0]<end)continue
+      const mark=el('mark',p.text.slice(pos[0],pos[1]))
+      mark.dataset.label=label
+      original.append(p.text.slice(end,pos[0]),mark)
+      end=pos[1]
+    }
+    original.append(p.text.slice(end))
+  }
+  // Single-finger swipes browse. In ink mode the second finger cancels the draft
+  // before it can be saved. Both fingers must travel in the same direction.
+  const fingers=new Map()
+  let count=0, suppress=0, writing=false
+  // A horizontal swipe should not start inertial scrolling. Chrome may then
+  // consume the next toolbar tap to stop that scroll instead of selecting a pen.
+  viewport.addEventListener('touchmove',e=>{
+    if(!e.cancelable||large&&!writing)return
+    const first=fingers.values().next().value
+    if(first&&Math.abs(first.dx)>Math.abs(first.dy))e.preventDefault()
+  },{passive:false,signal:controller.signal})
+  on(viewport,'pointerdown',e=>{
+    if(e.pointerType!=='touch'||e.target.closest('.answer-pin,.slide-message'))return
+    if(!fingers.size){
+      count=0
+      writing=!!stage.querySelector('.ws-ink-pad.is-active')
+    }
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,dx:0,dy:0})
+    count++
+    if(count>1){
+      cancel()
+      e.stopPropagation()
+    }
+  })
+  function move(e){
+    const f=fingers.get(e.pointerId)
+    if(f){f.dx=e.clientX-f.x;f.dy=e.clientY-f.y}
+  }
+  on(viewport,'pointermove',move)
+  on(viewport,'pointercancel',()=>{fingers.clear();suppress=performance.now()+350})
+  on(viewport,'pointerup',e=>{
+    if(!fingers.has(e.pointerId))return
+    move(e)
+    const all=[...fingers.values()]
+    fingers.delete(e.pointerId)
+    if(count>1||Math.abs(all[0].dx)>12)suppress=performance.now()+350
+    if(count!==(writing?2:1)||all.length!==count||large&&!writing)return
+    const dx=all[0].dx
+    if(!all.every(f=>f.dx*dx>0&&Math.abs(f.dx)>Math.max(38,Math.abs(f.dy)*1.6)))return
+    step(dx<0?1:-1)
+  })
+  on(viewport,'click',e=>{
+    if(performance.now()<suppress&&e.target.closest('.picture')){e.preventDefault();e.stopPropagation()}
+  })
+  return {enter,render,full,zoom:()=>scale(!large),destroy(){
+    controller.abort()
+    size.disconnect()
+    exit()
+  }}
+}
+
+// Each lesson holds only the visible slide and a small window of decoded neighbours.
+function slideBuffer(pages){
+  const cache=new Map()
+  const ahead=navigator.connection?.saveData?0:((navigator.deviceMemory||4)<=2?1:2)
+  function drop(i){
+    const entry=cache.get(i)
+    if(!entry)return
+    cache.delete(i)
+    entry.controller.abort()
+    if(entry.url)URL.revokeObjectURL(entry.url)
+  }
+  function get(i,preload=false){
+    const id=pages[i]?.image
+    if(!id)return Promise.resolve(null)
+    if(cache.has(i))return cache.get(i).ready
+    const entry={controller:new AbortController()}
+    cache.set(i,entry)
+    entry.ready=(async()=>{
+      const encrypted=await asset(id,entry.controller,preload?'low':'high')
+      const bytes=await unlock(courseKey,id,encrypted)
+      if(entry.controller.signal.aborted)throw new DOMException('取消加载','AbortError')
+      entry.url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}))
+      const image=new Image()
+      image.src=entry.url
+      await image.decode()
+      return image
+    })().catch(error=>{
+      if(cache.get(i)===entry)drop(i)
+      throw error
+    })
+    return entry.ready
+  }
+  function trim(target,direction,visible){
+    for(const i of cache.keys()){
+      const distance=(i-target)*direction
+      if(i!==visible&&(distance < -1||distance>ahead))drop(i)
+    }
+  }
+  function warm(i,direction){
+    trim(i,direction,i)
+    for(let step=1;step<=ahead;step++)get(i+direction*step,true).catch(()=>{})
+  }
+  return {get,trim,warm,clear(){for(const i of cache.keys())drop(i)}}
+}
+let leaveLesson
+function lesson(onExit=null){
+  const pages=chapter.pages, buffer=slideBuffer(pages)
+  const section=el('article','','card lesson')
+  if(returnTo && chapter.questions.some(q=>q.number===returnTo)){
+    section.append(button('返回第 '+returnTo+' 题',()=>showQuestion(ci,returnTo),'ghost'))
+  }
+  const bar=el('form','','row pager')
+  let target=index, shown=-1, serial=0, timer, inkLayer
+  const prev=button('上一页',()=>turn(target-1)),next=button('下一页',()=>turn(target+1))
+  const input=el('input')
+  input.type='number'
+  input.id='page-number'
+  input.required=true
+  input.setAttribute('aria-label','页码')
+  bar.onsubmit=e=>{
+    e.preventDefault()
+    const n=pages.findIndex(item=>item.number===input.valueAsNumber)
+    if(n<0){
+      input.value=pages[index].number
+      return toast('请输入有效的课件页码')
+    }
+    turn(n)
+  }
+  bar.append(prev,input,el('span','共 '+pages.length+' 页','small muted'),el('button','跳转'),next)
+  const ink=el('div'), stage=el('div','','slide-stage')
+  const note=el('div','','slide-message')
+  note.setAttribute('role','status')
+  const inkKey=()=>storageKey('slides:'+ci+':'+pages[index].number)
+  const zoom=()=>focus.full()?focus.zoom():magnify(link.querySelector('img'),inkKey())
+  const link=button('',zoom,'picture')
+  link.setAttribute('aria-label','查看大图')
+  const enlarge=button('放大原图',zoom,'ghost')
+  const privacy=el('p','笔迹仅保存在本机，换设备前可导出记录。','small muted')
+  const tools=el('div','','row'),original=el('p','','prose')
+  const heading=el('strong','课件原文')
+  const related=button('随课解析',()=>explain(null,pages[index],selection()),'soft')
+  const aiPage=onExit?el('span'):mentor.action('AI 讲解',()=>mentor.explain(null,pages[index],selection()))
+  aiPage.onpointerdown=e=>e.preventDefault()
+  const hint=el('p','','small muted')
+  original.id='original'
+  tools.append(heading,related,aiPage)
+  stage.append(link,note)
+  section.append(bar,ink,stage)
+  if(!onExit)section.append(enlarge,privacy,tools,hint,original)
+  const focus=readingMode({section,bar,ink,stage,original,step:delta=>turn(target+delta),cancel:()=>inkLayer?.cancelStroke(),onExit})
+  ink.hidden=link.hidden=enlarge.hidden=privacy.hidden=true
+  reader.append(section)
+  function showText(i){
+    const p=pages[i]
+    index=i
+    input.value=p.number
+    if(!onExit)$('#pick').hidden=true
+    selected=''
+    heading.hidden=related.hidden=original.hidden=!p.text
+    original.textContent=p.text||''
+    focus.render(p)
+    hint.textContent=p.text?'选中文字可以查找关联题目和课件。':'本页无提取文字，请查看原图。'
+  }
+  function controls(i){
+    target=i
+    prev.disabled=i===0
+    next.disabled=i===pages.length-1
+    input.value=pages[index].number
+  }
+  async function turn(i){
+    if(i<0||i>=pages.length)return
+    const direction=i<target?-1:1
+    const request=++serial
+    clearTimeout(timer)
+    note.replaceChildren()
+    controls(i)
+    if(!onExit&&!focus.full()&&shown>=0&&reader.getBoundingClientRect().top<0)topOf(reader)
+    if(i===shown){buffer.warm(i,direction);return}
+    buffer.trim(i,direction,shown)
+    const p=pages[i]
+    const waiting=()=>{note.textContent='正在加载第 '+p.number+' 页…'}
+    if(shown<0)waiting()
+    else timer=setTimeout(waiting,140)
+    let image
+    try{image=await buffer.get(i)}
+    catch{
+      if(request!==serial)return
+      clearTimeout(timer)
+      controls(index)
+      note.replaceChildren('第 '+p.number+' 页加载失败',button('重试',()=>turn(i)))
+      return
+    }
+    if(request!==serial||!section.isConnected)return
+    clearTimeout(timer)
+    note.replaceChildren()
+    showText(i)
+    shown=i
+    stage.hidden=ink.hidden=link.hidden=enlarge.hidden=privacy.hidden=!image
+    if(image){
+      image.alt=chapter.title+' · 第 '+p.number+' 页'
+      if(inkLayer)inkLayer.setPage(image,inkKey())
+      else{
+        link.replaceChildren(image)
+        inkLayer=window.wenshuInk(ink,image,inkKey())
+      }
+    }else{
+      inkLayer?.destroy()
+      inkLayer=null
+      link.replaceChildren()
+    }
+    buffer.warm(i,direction)
+  }
+  section.onkeydown=e=>{
+    if(e.target.closest('dialog,input, textarea, [contenteditable]')||e.defaultPrevented)return
+    if(e.key==='ArrowLeft')turn(target-1)
+    if(e.key==='ArrowRight')turn(target+1)
+  }
+  leaveLesson=()=>{
+    leaveLesson=null
+    focus.destroy()
+    serial++
+    clearTimeout(timer)
+    inkLayer?.destroy()
+    buffer.clear()
+  }
+  if(onExit)focus.enter()
+  showText(index)
+  turn(index)
+}
+
+ courseKey=key
+ await restore('',pass)
+ pass=''
+ const positions=new Map()
+ return n=>{
+   if(leaveLesson)return
+   ci=n
+   chapter=course.chapters[n]
+   index=positions.get(n)||0
+   reader.hidden=false
+   lesson(()=>{
+     positions.set(ci,index)
+     leaveLesson?.()
+     reader.replaceChildren()
+     reader.hidden=true
+   })
+ }
+}

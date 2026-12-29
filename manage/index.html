@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>温书 · 课程管理</title>
   <link rel="stylesheet" href="admin.css">
-  <script defer src="../library.js"></script>
-  <script defer src="publisher.js"></script>
-  <script defer src="admin.js"></script>
+  <script defer src="../library.js?v=1"></script>
+  <script defer src="publisher.js?v=1"></script>
+  <link rel="stylesheet" href="reading.css?v=1">
+  <script defer src="reading.js?v=1"></script>
+  <script defer src="admin.js?v=1"></script>
 </head>
 <body>
   <svg class="art-def" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -97,7 +99,9 @@
       </div>
       <div class="columns">
         <section class="card">
-          <h2>原始资料</h2>
+          <div class="row split"><h2>原始资料</h2><button id="read-slides" class="primary">全屏阅读课件</button></div>
+          <div id="save-state" class="muted" role="status"></div>
+          <p id="volatile" hidden>标注仅暂存于本页，请检查浏览器存储空间。</p>
           <p class="muted">下架只改变学习页的可见性，保留原文件，随时可恢复。</p>
           <div class="item">
             <svg class="tile" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1zM12 6v14"/></svg>
@@ -130,6 +134,7 @@
       </div>
     </div>
   </main>
+  <div id="reader" hidden></div>
   <dialog aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <h2 id="confirm-title"></h2>
     <p id="confirm-text"></p>

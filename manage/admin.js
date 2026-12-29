@@ -32,6 +32,10 @@
     $('#file').value = ''
     $('#manage').hidden = $('#logout').hidden = true
   }
+  $('#read-slides').onclick = () => {
+    if (!session.openSlides) return alert('阅读器未载入，请检查网络并刷新页面。')
+    session.openSlides(chapter.selectedIndex)
+  }
   $('#logout').onclick = () => { reset(); location.reload() }
   window.addEventListener('pagehide', reset)
   window.addEventListener('pageshow', e => { if (e.persisted) location.reload() })

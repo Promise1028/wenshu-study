@@ -19,11 +19,10 @@ window.Publisher=(()=>{
     if(!code?.trim()||!token?.trim())throw Error('请输入课程口令和 GitHub 专用令牌。')
     const material=await crypto.subtle.importKey('raw',enc.encode(code.trim()),'PBKDF2',false,['deriveKey'])
     const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:lib.from64('bXxqhdzuGnrLAK1nd8DU0A=='),iterations:600000},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
-    code=''
     const base=await lib.get('95ccc9493105/course.bin')
-    let chapters
+    let course,chapters
     try{
-      const course=JSON.parse(new TextDecoder().decode(await lib.open(key,'course',base)))
+      course=JSON.parse(new TextDecoder().decode(await lib.open(key,'course',base)))
       chapters=course.chapters.map(c=>({title:c.title,pages:c.pages.length,questions:c.questions.length}))
     }catch{throw Error('课程口令错误，请核对。')}
     async function api(path,method='GET',data){
@@ -114,6 +113,8 @@ window.Publisher=(()=>{
     }
     const session={chapters,refresh,publish,isLive:async()=> (await lib.readCatalog(key)).rev>=session.catalog.rev}
     await refresh()
+    if(window.createReading)session.openSlides=await window.createReading(course,key,code.trim())
+    code=''
     return session
   }
   return {connect}
