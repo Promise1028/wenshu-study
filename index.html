@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#176655">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23176655' width='40' height='40' rx='12'/%3E%3Cpath fill='%23fffdf2' d='M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z'/%3E%3C/svg%3E">
   <title>温书 · 同学复习室</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-SRZaGySW8KI4Pu+5B/X0fYLkgX76iJGp/uTGAfOqE6A='; connect-src 'self' https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-oK9MWZrC2ePfnBKNCZAq2nXpV3W2vFifn4BhWJ6/aAs='; connect-src 'self' https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; base-uri 'none'; form-action 'none'">
   <style>:root{--ink:#193d35;--jade:#155e4e;--soft:#e6f1ea;--muted:#597068;--line:#dce5df;color:var(--ink);background:#f6f7f2;font:16px/1.75 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -154,7 +154,11 @@ blockquote,.reference{max-height:205px;overflow:auto}
 .symbol{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .chapter-score{font-size:14px;color:var(--muted);font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lesson .picture img{display:block}
-.lesson .picture{background:#f3f5f2}
+.lesson .picture{background:#f3f5f2;display:flex}
+.slide-stage{position:relative;border-radius:10px;background:#f3f5f2}
+.slide-stage:has(.picture[hidden]){aspect-ratio:1500/1061}
+.slide-message:not(:empty){position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:5px 12px;background:#153e35ed;color:white;border-radius:10px;font-size:14px;box-shadow:0 2px 10px #18362a1c}
+.slide-message button{min-height:34px;padding:4px 10px;color:var(--jade)}
 .lesson>.row:not(.pager){margin-block:8px}
 .lesson>.row>strong{margin-right:auto}
 .picture:focus-visible{outline-offset:1px}
@@ -792,7 +796,8 @@ window.WenLibrary=(()=>{
   if(!mount || !img?.parentElement || typeof key!=='string' || !key.trim())return
   bindings.get(mount)?.()
   bindings.get(img)?.()
-  const storageKey='wenshu.ink.v1:'+key, frame=img.parentElement
+  const frame=img.parentElement
+  let storageKey='wenshu.ink.v1:'+key
   const pad=document.createElement('canvas'), ctx=pad.getContext('2d')
   const cache=document.createElement('canvas'), base=cache.getContext('2d')
   const controller=new AbortController()
@@ -871,8 +876,11 @@ window.WenLibrary=(()=>{
   function fit(){
    const r=img.getBoundingClientRect(), box=pad.getBoundingClientRect()
    ready=!!(ctx && base && (img.tagName!=='IMG'||img.complete&&img.naturalWidth) && r.width && r.height && box.width && box.height)
-   if(!ready){pad.width=0; toolbar(); return}
+   if(!ready){area=null;pad.width=0; toolbar(); return}
    const scale=Math.min(devicePixelRatio||1,2.5,3600/Math.max(box.width,box.height))
+   if(area && pad.width===Math.round(box.width*scale) && pad.height===Math.round(box.height*scale) &&
+      area.w===r.width*scale && area.h===r.height*scale &&
+      area.x===(r.left-box.left)*scale && area.y===(r.top-box.top)*scale)return
    pad.width=cache.width=Math.round(box.width*scale)
    pad.height=cache.height=Math.round(box.height*scale)
    area={x:(r.left-box.left)*scale,y:(r.top-box.top)*scale,w:r.width*scale,h:r.height*scale}
@@ -971,8 +979,7 @@ window.WenLibrary=(()=>{
   const size=new ResizeObserver(fit)
   size.observe(frame)
   size.observe(img)
-  on(img,'load',fit)
-  on(img,'error',fit)
+  if(!img.complete){on(img,'load',fit);on(img,'error',fit)}
   on(window,'resize',fit)
   const removed=new MutationObserver(()=>{
    if(!img.isConnected || !mount.isConnected || !pad.isConnected || img.parentElement!==frame)destroy()
@@ -996,7 +1003,23 @@ window.WenLibrary=(()=>{
   bindings.set(img,destroy)
   read()
   fit()
-  return destroy
+  function setPage(next,key){
+   // Change both image and stroke ownership before the next paint.
+   if(pointer!==null && pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer)
+   pointer=null
+   drawing=null
+   cancelAnimationFrame(pending)
+   pending=0
+   bindings.delete(img)
+   size.unobserve(img)
+   img.replaceWith(next)
+   img=next
+   bindings.set(img,destroy)
+   size.observe(img)
+   storageKey='wenshu.ink.v1:'+key
+   read()
+  }
+  return {destroy,setPage}
  }
 })()
 ;
@@ -1344,6 +1367,7 @@ function save(key,value){
   catch{toast('浏览器未允许保存，请复制答案自行保留。');return false}
 }
 function navigate(n,kind,pos=0){
+  leaveLesson?.()
   mentor.cancel()
   if(ci!==n || kind!=='pages')returnTo=null
   ci=n
@@ -1494,76 +1518,169 @@ function chapterQuiz(){
     key:paperKey(ci),goPage:n=>toPage(n)
   })
 }
+// Each lesson holds only the visible slide and a small window of decoded neighbours.
+function slideBuffer(pages){
+  const cache=new Map()
+  const ahead=navigator.connection?.saveData?0:((navigator.deviceMemory||4)<=2?1:2)
+  function drop(i){
+    const entry=cache.get(i)
+    if(!entry)return
+    cache.delete(i)
+    entry.controller.abort()
+    if(entry.url)URL.revokeObjectURL(entry.url)
+  }
+  function get(i,preload=false){
+    const id=pages[i]?.image
+    if(!id)return Promise.resolve(null)
+    if(cache.has(i))return cache.get(i).ready
+    const entry={controller:new AbortController()}
+    cache.set(i,entry)
+    entry.ready=(async()=>{
+      const encrypted=await asset(id,entry.controller,preload?'low':'high')
+      const bytes=await unlock(courseKey,id,encrypted)
+      if(entry.controller.signal.aborted)throw new DOMException('取消加载','AbortError')
+      entry.url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}))
+      const image=new Image()
+      image.src=entry.url
+      await image.decode()
+      return image
+    })().catch(error=>{
+      if(cache.get(i)===entry)drop(i)
+      throw error
+    })
+    return entry.ready
+  }
+  function trim(target,direction,visible){
+    for(const i of cache.keys()){
+      const distance=(i-target)*direction
+      if(i!==visible&&(distance < -1||distance>ahead))drop(i)
+    }
+  }
+  function warm(i,direction){
+    trim(i,direction,i)
+    for(let step=1;step<=ahead;step++)get(i+direction*step,true).catch(()=>{})
+  }
+  return {get,trim,warm,clear(){for(const i of cache.keys())drop(i)}}
+}
+let leaveLesson
 function lesson(){
-  const pages=chapter.pages, p=pages[index]
+  const pages=chapter.pages, buffer=slideBuffer(pages)
   const section=el('article','','card lesson')
   if(returnTo && chapter.questions.some(q=>q.number===returnTo)){
     section.append(button('返回第 '+returnTo+' 题',()=>showQuestion(ci,returnTo),'ghost'))
   }
   const bar=el('form','','row pager')
-  const turn=i=>{
-    if(i<0||i>=pages.length)return
-    const rect=reader.getBoundingClientRect()
-    navigate(ci,'pages',i)
-    if(rect.top<0)topOf(reader)
-  }
-  const prev=button('上一页',()=>turn(index-1)),next=button('下一页',()=>turn(index+1))
-  prev.disabled=index===0
-  next.disabled=index===pages.length-1
+  let target=index, shown=-1, serial=0, timer, inkLayer
+  const prev=button('上一页',()=>turn(target-1)),next=button('下一页',()=>turn(target+1))
   const input=el('input')
   input.type='number'
   input.id='page-number'
-  input.value=p.number
   input.required=true
   input.setAttribute('aria-label','页码')
   bar.onsubmit=e=>{
     e.preventDefault()
     const n=pages.findIndex(item=>item.number===input.valueAsNumber)
-    if(n<0)return toast('请输入有效的课件页码')
+    if(n<0){
+      input.value=pages[index].number
+      return toast('请输入有效的课件页码')
+    }
     turn(n)
   }
-  bar.append(prev,input,el('span',`共 ${pages.length} 页`,'small muted'),el('button','跳转'),next)
-  section.append(bar)
-  if(p.image){
-    const image=el('img')
-    image.alt=`${chapter.title} · 第 ${p.number} 页`
-    image.fetchPriority='high'
-    const inkKey=storageKey('slides:'+ci+':'+p.number)
-    const ink=el('div')
-    const privacy=el('p','笔迹仅保存在本机，换设备前可导出记录。','small muted')
-    const zoom=()=>magnify(image,inkKey)
-    const link=button('',zoom,'picture')
-    link.setAttribute('aria-label','查看大图')
-    link.append(image)
-    const enlarge=button('放大原图',zoom,'ghost')
-    image.onerror=()=>{
-      enlarge.remove()
-      ink.remove()
-      privacy.remove()
-      link.replaceWith(el('p','本页图片未加载，请检查网络后重试。'),button('重试',()=>turn(index)))
-    }
-    section.append(ink,link,enlarge,privacy)
-    loadSlide(p.image,image)
-    reader.append(section)
-    window.wenshuInk(ink,image,inkKey)
-  }
-  const tools=el('div','','row')
-  const aiPage=mentor.action('AI 讲解',()=>mentor.explain(null,p,selection()))
+  bar.append(prev,input,el('span','共 '+pages.length+' 页','small muted'),el('button','跳转'),next)
+  const ink=el('div'), stage=el('div','','slide-stage')
+  const note=el('div','','slide-message')
+  note.setAttribute('role','status')
+  const inkKey=()=>storageKey('slides:'+ci+':'+pages[index].number)
+  const zoom=()=>magnify(link.querySelector('img'),inkKey())
+  const link=button('',zoom,'picture')
+  link.setAttribute('aria-label','查看大图')
+  const enlarge=button('放大原图',zoom,'ghost')
+  const privacy=el('p','笔迹仅保存在本机，换设备前可导出记录。','small muted')
+  const tools=el('div','','row'),original=el('p','','prose')
+  const heading=el('strong','课件原文')
+  const related=button('随课解析',()=>explain(null,pages[index],selection()),'soft')
+  const aiPage=mentor.action('AI 讲解',()=>mentor.explain(null,pages[index],selection()))
   aiPage.onpointerdown=e=>e.preventDefault()
-  tools.append(aiPage)
-  section.append(tools)
-  if(p.text){
-    tools.prepend(el('strong','课件原文'),button('随课解析',()=>explain(null,p,selection()),'soft'))
-    const original=el('p',p.text,'prose')
-    original.id='original'
-    section.append(el('p','选中文字可以查找关联题目和课件。','small muted'),original)
-  } else section.append(el('p','本页无提取文字，请查看原图。','muted'))
-  if(!section.isConnected)reader.append(section)
+  const hint=el('p','','small muted')
+  original.id='original'
+  tools.append(heading,related,aiPage)
+  stage.append(link,note)
+  section.append(bar,ink,stage,enlarge,privacy,tools,hint,original)
+  ink.hidden=link.hidden=enlarge.hidden=privacy.hidden=true
+  reader.append(section)
+  function showText(i){
+    const p=pages[i]
+    index=i
+    input.value=p.number
+    $('#pick').hidden=true
+    selected=''
+    heading.hidden=related.hidden=original.hidden=!p.text
+    original.textContent=p.text||''
+    hint.textContent=p.text?'选中文字可以查找关联题目和课件。':'本页无提取文字，请查看原图。'
+  }
+  function controls(i){
+    target=i
+    prev.disabled=i===0
+    next.disabled=i===pages.length-1
+    input.value=pages[index].number
+  }
+  async function turn(i){
+    if(i<0||i>=pages.length)return
+    const direction=i<target?-1:1
+    const request=++serial
+    clearTimeout(timer)
+    note.replaceChildren()
+    controls(i)
+    if(shown>=0&&reader.getBoundingClientRect().top<0)topOf(reader)
+    if(i===shown){buffer.warm(i,direction);return}
+    buffer.trim(i,direction,shown)
+    const p=pages[i]
+    const waiting=()=>{note.textContent='正在加载第 '+p.number+' 页…'}
+    if(shown<0)waiting()
+    else timer=setTimeout(waiting,140)
+    let image
+    try{image=await buffer.get(i)}
+    catch{
+      if(request!==serial)return
+      clearTimeout(timer)
+      controls(index)
+      note.replaceChildren('第 '+p.number+' 页加载失败',button('重试',()=>turn(i)))
+      return
+    }
+    if(request!==serial||!section.isConnected)return
+    clearTimeout(timer)
+    note.replaceChildren()
+    showText(i)
+    shown=i
+    stage.hidden=ink.hidden=link.hidden=enlarge.hidden=privacy.hidden=!image
+    if(image){
+      image.alt=chapter.title+' · 第 '+p.number+' 页'
+      if(inkLayer)inkLayer.setPage(image,inkKey())
+      else{
+        link.replaceChildren(image)
+        inkLayer=window.wenshuInk(ink,image,inkKey())
+      }
+    }else{
+      inkLayer?.destroy()
+      inkLayer=null
+      link.replaceChildren()
+    }
+    buffer.warm(i,direction)
+  }
   section.onkeydown=e=>{
     if(e.target.closest('input, textarea, [contenteditable]')||e.defaultPrevented)return
-    if(e.key==='ArrowLeft')turn(index-1)
-    if(e.key==='ArrowRight')turn(index+1)
+    if(e.key==='ArrowLeft')turn(target-1)
+    if(e.key==='ArrowRight')turn(target+1)
   }
+  leaveLesson=()=>{
+    serial++
+    clearTimeout(timer)
+    inkLayer?.destroy()
+    buffer.clear()
+    leaveLesson=null
+  }
+  showText(index)
+  turn(index)
 }
 
 function magnify(img,inkKey){
@@ -1747,6 +1864,7 @@ function review(){
 }
 
 query.oninput=()=>{
+  leaveLesson?.()
   const term=query.value.trim().toLowerCase()
   if(!term)return navigate(ci,view,index)
   $('#pick').hidden=true
@@ -1784,11 +1902,10 @@ function b64(input){
   return btoa(text)
 }
 const salt=bytes('bXxqhdzuGnrLAK1nd8DU0A==')
-async function asset(id){
-  const controller=new AbortController()
+async function asset(id,controller=new AbortController(),priority='auto'){
   const timer=setTimeout(()=>controller.abort(),25000)
   try{
-    const response=await fetch('./95ccc9493105/'+id+'.bin',{signal:controller.signal,credentials:'omit',redirect:'error'})
+    const response=await fetch('./95ccc9493105/'+id+'.bin',{priority,signal:controller.signal,credentials:'omit',redirect:'error'})
     if(!response.ok)throw new Error('network')
     return new Uint8Array(await response.arrayBuffer())
   }finally{clearTimeout(timer)}
@@ -1844,12 +1961,6 @@ async function restore(profile,code){
     localStorage.setItem(bookId+'check','')
     localStorage.removeItem(bookId+'check')
   }catch{storageIssue()}
-}
-async function loadSlide(id,image){
-  try{
-    const raw=await unlock(courseKey,id,await asset(id))
-    image.src='data:image/webp;base64,'+b64(raw)
-  }catch{image.onerror()}
 }
 $('#backup').onclick=async()=>{
   if(!entries.size)return toast('还没有学习记录。')
@@ -1921,6 +2032,7 @@ $('#login').onsubmit=async event=>{
 $('#logout').onclick=async()=>{
   await pending
   if(!$('#volatile').hidden&&!confirm('有记录未能保存在本机，退出会丢失这些记录。确认退出？'))return
+  leaveLesson?.()
   $('#course').hidden=true
   $('#logout').hidden=true
   $('#status').hidden=false
