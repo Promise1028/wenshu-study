@@ -822,6 +822,7 @@ function lesson(onExit=null){
       inkLayer=null
       link.replaceChildren()
     }
+    if(store.get('slide-position:'+ci)!==String(p.number))store.put('slide-position:'+ci,String(p.number))
     buffer.warm(i,direction)
   }
   section.onkeydown=e=>{
@@ -845,15 +846,13 @@ function lesson(onExit=null){
  courseKey=key
  await restore('',pass)
  pass=''
- const positions=new Map()
  return n=>{
    if(leaveLesson)return
    ci=n
    chapter=WenLibrary.revisedCourse(course,getListing()).chapters[n]
-   index=positions.get(n)||0
+   index=Math.max(0,chapter.pages.findIndex(p=>String(p.number)===store.get('slide-position:'+n)))
    reader.hidden=false
    lesson(()=>{
-     positions.set(ci,index)
      leaveLesson?.()
      reader.replaceChildren()
      reader.hidden=true

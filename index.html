@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#176655">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23176655' width='40' height='40' rx='12'/%3E%3Cpath fill='%23fffdf2' d='M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z'/%3E%3C/svg%3E">
   <title>温书 · 同学复习室</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-R9cqyX9lirGkU/Y3/8tsTf0Cpz1r2qbH4MGAm5DHcJs='; connect-src 'self' https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-XkaaE06WLwJr4Dn2aR5QfjrieE2TaFkyCl1WW9ZBaZE='; connect-src 'self' https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <style>:root{--ink:#193d35;--jade:#155e4e;--soft:#e6f1ea;--muted:#597068;--line:#dce5df;color:var(--ink);background:#f6f7f2;font:16px/1.75 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -695,6 +695,43 @@ dialog:has(#feedback-form,#feedback-success){width:min(580px,96vw)}
   #course .savebar button{padding-inline:4px}
   .fb-types{gap:3px}
   .fb-types span{font-size:13px}
+}
+
+.news-bar,.news-link,.news-online,.news-meta,.news-update{display:flex;align-items:center;gap:10px}
+.news-bar{margin:-10px 0 14px;padding:3px 6px;background:#f9fcf9;border:1px solid #dae8de;border-radius:14px}
+.news-link,.news-online{color:var(--jade);min-width:0;background:transparent;border:0;padding:8px 10px;min-height:40px;white-space:nowrap;font-size:14px}
+.news-link{flex:1;text-align:left}
+.news-link:hover,.news-online:hover{background:#e9f3ec}
+.news-title{overflow:hidden;text-overflow:ellipsis;color:#476258;font-weight:450}
+.news-link.unread .news-title{color:#163f33;font-weight:600}
+.news-next{margin-left:auto;font-size:21px;line-height:1;color:#779486}
+.news-badge,.news-kind{background:#ffedc6;color:#83530d;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:650;line-height:1.6;white-space:nowrap}
+.news-online{color:#687b71;gap:6px;flex:none;font-variant-numeric:tabular-nums}
+.news-online.connected{color:#156450;background:#e6f4eb}
+.news-center{display:grid;gap:14px}
+.news-center details{background:#fcfdfb;border:1px solid #dae8de;border-radius:14px;padding:15px 18px;overflow-wrap:anywhere}
+.news-center summary{cursor:pointer;list-style:none;position:relative;padding-right:20px;line-height:1.55}
+.news-center summary::-webkit-details-marker{display:none}
+.news-center summary::after{position:absolute;right:2px;top:5px;width:7px;height:7px;content:"";border:solid #557866;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.news-center [open] summary::after{transform:rotate(-135deg);top:10px}
+.news-center summary strong{display:block;font-size:18px;margin-top:9px}
+.news-meta{flex-wrap:wrap;gap:6px 10px;font-size:13px;color:#63796f}
+.news-kind{color:#22634f;background:#e8f3ea}
+.news-body{margin-top:12px;border-top:1px solid #e3eae4;padding-top:12px;white-space:pre-wrap;font-size:16px;line-height:1.9}
+.news-body strong{color:#185643;font-weight:680}
+.news-point{display:inline-block;width:100%;padding-left:.85em;text-indent:-.85em;vertical-align:top}
+.news-update{justify-content:space-between}
+.news-update button{flex:none}
+@media(max-width:700px){
+  .news-bar{gap:3px;margin:-3px 0 9px;padding:2px 3px}
+  .news-link,.news-online{font-size:13px;gap:5px;padding:7px}
+  .news-next{display:none}
+  .news-badge{font-size:11px;padding:1px 5px}
+  .news-link .news-badge{font-size:0;border-radius:50%;width:7px;height:7px;padding:0;background:#d68822;flex:none}
+  .news-center details{padding:13px}
+  .news-center summary strong{font-size:17px}
+  .news-body{font-size:15px;line-height:1.8}
+  .news-update{display:grid;grid-template-columns:1fr}
 }
 
 </style>
@@ -1778,15 +1815,15 @@ function startCourse(data){
   $('#chapters').replaceChildren(title)
   data.chapters.forEach((c,n)=>{
     $('#choose').add(new Option(c.title,n))
-    const tab=button(c.title,()=>navigate(n,view==='quiz'?'quiz':undefined))
+    const tab=button(c.title,()=>navigate(n,view==='quiz'||view==='pages'?view:undefined))
     tab.append(el('span','','chapter-score'))
     $('#chapters').append(tab)
     chapterScore(c,n)
   })
-  if(data.chapters.length)navigate(0)
+  if(data.chapters.length){if(!openSavedLesson())navigate(0)}
   else reader.append(el('p','暂无可读章节。','card'))
 }
-$('#choose').onchange=e=>navigate(e.target.selectedIndex,view==='quiz'?'quiz':undefined)
+$('#choose').onchange=e=>navigate(e.target.selectedIndex,view==='quiz'||view==='pages'?view:undefined)
 function read(key){
   try{return JSON.parse(store.get(storageKey(key)))}
   catch{return null}
@@ -1795,7 +1832,13 @@ function save(key,value){
   try{store.put(storageKey(key),JSON.stringify(value));return true}
   catch{toast('浏览器未允许保存，请复制答案自行保留。');return false}
 }
-function navigate(n,kind,pos=0){
+function openSavedLesson(){
+  const last=read('slide-progress')?.chapter
+  if(!Number.isInteger(last)||!course.chapters[last]?.pages.length)return false
+  navigate(last,'pages')
+  return true
+}
+function navigate(n,kind,pos){
   leaveLesson?.()
   mentor.cancel()
   if(ci!==n || kind!=='pages')returnTo=null
@@ -1807,7 +1850,11 @@ function navigate(n,kind,pos=0){
   if(chapter.questions.length||chapter.pages.length)available.push('quiz')
   if(course.chapters.some(c=>c.groups.length||c.questions.length))available.push('due')
   view=available.includes(kind)?kind:available[0]
-  index=pos
+  index=pos??0
+  if(view==='pages'&&pos==null){
+    const saved=read('slide-progress')?.pages?.[ci]
+    index=Math.max(0,chapter.pages.findIndex(p=>p.number===saved))
+  }
   query.value=''
   $('#stored').textContent=''
   $('#pick').hidden=true
@@ -2114,6 +2161,11 @@ function lesson(onExit=null){
       inkLayer?.destroy()
       inkLayer=null
       link.replaceChildren()
+    }
+    const progress=read('slide-progress')
+    if(progress?.chapter!==ci||progress.pages?.[ci]!==p.number){
+      const numbers=course.chapters.map((_,n)=>n===ci?p.number:progress?.pages?.[n])
+      save('slide-progress',{chapter:ci,pages:numbers})
     }
     buffer.warm(i,direction)
   }
@@ -2447,7 +2499,9 @@ $('#record-file').onchange=async e=>{
     for(const [key,value] of restored)store.put(key,value)
     await pending
     course.chapters.forEach(chapterScore)
-    navigate(ci,view,index)
+    const hasProgress=restored.some(([key])=>key==='slide-progress')
+    if(!hasProgress||!openSavedLesson())navigate(ci,view,index)
+    window.dispatchEvent(new Event('wenshu-refresh'))
     toast('已导入学习记录')
   }catch{toast('请确认备份来自同一版课程，并使用相同的本机识别码。')}
 }
@@ -2491,6 +2545,7 @@ $('#login').onsubmit=async event=>{
   statusText()
   startCourse(course)
   shelf.boot()
+  roomNews.start()
   window.scrollTo(0,0)
 }
 $('#logout').onclick=async()=>{
@@ -2934,6 +2989,7 @@ async function syncLibrary(manual=false){
     const chapterChanged=n=>changed(n+':pages')||changed(n+':questions')
     const hereChanged=chapterChanged(ci)
     catalog=next
+    const unread=roomNews.render()
     if(currentFile){
       const match=f=>f.id===currentFile.id
       if(JSON.stringify(next.files.find(match))!==JSON.stringify(prior.files.find(match)))leaveFiles()
@@ -2955,7 +3011,8 @@ async function syncLibrary(manual=false){
     statusText()
     const existing=new Set(prior.files.map(f=>f.id))
     const affected=next.files.find(f=>!existing.has(f.id))
-    toast(affected?course.chapters[affected.chapter].title+' 新增资料 · '+affected.name:'课程资料已更新')
+    if(unread)toast('有新公告，点课程顶部的「公告」查看。')
+    else toast(affected?course.chapters[affected.chapter].title+' 新增资料 · '+affected.name:'课程资料已更新')
   }catch{
     $('#library-state').textContent='暂未连上，保留当前资料'
     if(manual)toast('未能更新，网络恢复后会自动重试。')
@@ -3160,6 +3217,7 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
       '手机上点当前章节名切换章节。大屏可直接点左侧的「章节目录」。',
       '在「搜索题目和课件」里输入关键词，点结果直达原题或课件页。图片里的字若搜不到，可输入页码点「跳转」。'],
     ['pages','全屏看课件，翻页和写画',
+      '每章分别记住上次读到的页码。在同一浏览器用相同的本机识别码重新进入，会回到上次阅读的课件。点作业或搜索里的指定页码，直接打开对应页。',
       '打开「课件」，点「全屏阅读」。横屏看图表更清楚。点「放大」后可在浏览模式拖动查看，点「适应屏幕」恢复滑动翻页。',
       '选「浏览」后左右滑动翻页。用「笔」或「荧光笔」写画时，点「上一页」「下一页」，也可用双指左右滑动。',
       '再点一次已选的「笔」「荧光笔」或「橡皮」，在上方面板选「细」「中」「粗」。每种工具的粗细独立保留，翻页时不用重选。',
@@ -3611,6 +3669,142 @@ function submitFeedback({type,rating,message,chapter},id){
     draft=null
     if($('#feedback-form')||$('#feedback-success'))dialog.close()
   })
+})()
+
+;
+const roomNews=(()=>{
+  outlines.broadcast='M3 10v4a2 2 0 0 0 2 2h5l9 4V4l-9 4H5a2 2 0 0 0-2 2ZM10 8v8M5 16l1.3 4h3L8 16M21 10q2 2 0 4'
+  outlines.people='M15 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1M8.5 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM15 4a3.5 3.5 0 0 1 0 7m2 3a5 5 0 0 1 5 5v1'
+  const row=el('div','','news-bar'),show=button('',open,'news-link'),label=el('span','','news-title')
+  const badge=el('span','','news-badge'),count=el('span','在线 —')
+  const online=button('',()=>toast(online.title),'news-online')
+  count.id='online-count'
+  count.setAttribute('role','status')
+  online.append(icon('people'),count)
+  show.id='open-notices'
+  show.append(icon('broadcast'),el('strong','公告'),badge,label,el('span','›','news-next'))
+  row.append(show,online)
+  const items=()=>Array.isArray(catalog.notices)?catalog.notices:[]
+  function render(){
+    const list=items(),seen=read('notice-reads')
+    const fresh=list.filter(n=>seen?.[n.id]!==n.updated)
+    label.textContent=(fresh[0]||list[0])?.title||'暂无公告'
+    badge.textContent=fresh.length+' 条新公告'
+    badge.hidden=!fresh.length
+    show.title=label.textContent
+    show.classList.toggle('unread',!!fresh.length)
+    if(dialog.open&&panel.querySelector('.news-center'))open()
+    return fresh.length
+  }
+  function open(){
+    const wrap=el('div','','news-center'),list=items(),seen=read('notice-reads')
+    if(!list.length)wrap.append(el('p','暂时没有公告。新功能和修复会在这里提醒你。','muted'))
+    const recorded={}
+    let changed=false
+    for(const [i,n] of list.entries()){
+      const item=el('details'),head=el('summary'),date=new Date(n.updated)
+      const meta=el('span','','news-meta')
+      meta.append(el('span',n.kind,'news-kind'),el('time',date.toLocaleString('zh-CN',{month:'long',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})))
+      if(seen?.[n.id]!==n.updated){
+        meta.append(el('span','新','news-badge'))
+        changed=true
+      }
+      head.append(meta,el('strong',n.title))
+      item.open=i===0||seen?.[n.id]!==n.updated
+      const body=el('div','','news-body')
+      const lines=n.body.split(/\r?\n/)
+      lines.forEach((line,j)=>{
+        const heading=line&&!line.startsWith('• ')&&lines[j+1]?.startsWith('• ')
+        body.append(el(heading?'strong':'span',line,line.startsWith('• ')?'news-point':''))
+        if(j+1<lines.length)body.append('\n')
+      })
+      item.append(head,body)
+      wrap.append(item)
+      recorded[n.id]=n.updated
+    }
+    const footer=el('div','','news-update')
+    footer.append(el('span','刷新后需重新输入课程口令。本机已保存的学习记录会保留。','small muted'),
+      button('刷新到最新版',async()=>{
+        if(!navigator.onLine)return toast('当前离线，联网后再刷新。')
+        await pending
+        if(!$('#volatile').hidden)return toast('还有未保存的记录，请先导出记录。')
+        const url=new URL(location.href)
+        url.searchParams.set('v',Date.now())
+        location.replace(url)
+      },'primary'))
+    wrap.append(footer)
+    pop('课程公告',wrap)
+    if(changed&&save('notice-reads',recorded)){
+      badge.hidden=true
+      show.classList.remove('unread')
+      label.textContent=list[0].title
+      show.title=label.textContent
+    }
+  }
+  // Only a short-lived, random browser ID is used for presence, never the notebook ID.
+  let visitor,timer,request,last=0
+  function visitorId(){
+    const key='ws.presence',now=Date.now()
+    try{visitor=JSON.parse(localStorage.getItem(key))||visitor}catch{}
+    if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(visitor?.id)||!(visitor.until>now))visitor={id:crypto.randomUUID()}
+    visitor.until=now+110000
+    try{localStorage.setItem(key,JSON.stringify(visitor))}catch{}
+    return visitor.id
+  }
+  function display(n){
+    const valid=Number.isSafeInteger(n)&&n>=0
+    count.textContent='在线 '+(valid?n:'—')
+    online.classList.toggle('connected',valid)
+    online.title=valid?'最近 110 秒内打开学习端的活跃浏览器数。同一浏览器的多个标签页只计一次。':'在线人数暂不可用，仍可继续学习。'
+    online.setAttribute('aria-label',count.textContent+'。'+online.title)
+  }
+  function pause(){
+    clearTimeout(timer)
+    request?.abort()
+    request=null
+  }
+  async function pulse(){
+    pause()
+    if(!navigator.onLine||document.hidden||$('#course').hidden){
+      if(!navigator.onLine)display()
+      return
+    }
+    const wait=last+20000-Date.now()
+    if(wait>0&&wait<=20000){timer=setTimeout(pulse,wait);return}
+    const task=request=new AbortController()
+    const timeout=setTimeout(()=>task.abort(),12000)
+    try{
+      const res=await fetch('https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence',{
+        method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+        signal:task.signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body:JSON.stringify({auth:feedbackAuth,id:visitorId()})
+      })
+      const result=res.ok?await res.json():null
+      if(request===task){
+        display(result?.count)
+        last=Date.now()
+      }
+    }catch{if(request===task)display()}
+    finally{
+      clearTimeout(timeout)
+      if(request===task){
+        request=null
+        timer=setTimeout(pulse,45000)
+      }
+    }
+  }
+  function start(){
+    $('#course .intro').after(row)
+    render()
+    display()
+    pulse()
+    document.addEventListener('visibilitychange',pulse)
+    window.addEventListener('offline',pulse)
+    window.addEventListener('online',()=>{last=0;pulse()})
+    window.addEventListener('pagehide',pause)
+    window.addEventListener('wenshu-refresh',render)
+  }
+  return {start,render}
 })()
 
 </script>
