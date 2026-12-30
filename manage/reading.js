@@ -15,28 +15,7 @@ const el=(tag,text='',cls='')=>{
   element.className=cls
   return element
 }
-function formatted(text,cls='prose'){
-  const box=el('div','',cls)
-  const lines=text.split('\n')
-  for(let i=0;i<lines.length;){
-    const parts=lines[i].split('｜')
-    if(parts.length<2||!lines[i+1]?.includes('｜')){
-      box.append(lines[i++]+(i<lines.length?'\n':''))
-      continue
-    }
-    const table=el('table')
-    const head=table.createTHead().insertRow()
-    for(const cell of parts)head.append(el('th',cell.trim()))
-    const body=table.createTBody()
-    i++
-    while(i<lines.length && lines[i].split('｜').length===parts.length){
-      const row=body.insertRow()
-      for(const cell of lines[i++].split('｜'))row.append(el('td',cell.trim()))
-    }
-    box.append(table)
-  }
-  return box
-}
+function formatted(text,cls='prose'){return WenMath.block(text,cls)}
 const utf8=new TextEncoder(),decode=new TextDecoder()
 const bytes=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))
 function b64(input){
@@ -859,3 +838,186 @@ function lesson(onExit=null){
    })
  }
 }
+
+/* Local typesetting. Treat every source as plain text; retain the original notation for copying. */
+;(()=>{
+ const el=(tag,...parts)=>{
+   const e=document.createElement(tag)
+   e.append(...parts)
+   return e
+ }
+ const span=(name,...parts)=>{
+   const e=el('span',...parts)
+   e.className='wm-'+name
+   return e
+ }
+ const indices='₀₁₂₃₄₅₆₇₈₉ᵢₘₙⱼₖₐₑₓ₊₋'
+ const digits='0123456789imnjkaex+−'
+ const raised='⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻'
+ const fromIndex=s=>[...s].map(c=>digits[indices.indexOf(c)]||c).join('')
+ const atom=/([A-Za-zΔα-ω]+)(?:_([A-Za-z0-9]|\{[A-Za-z0-9,+-]{1,14}\})|([₀-₉ᵢₘₙⱼₖₐₑₓ₊₋]+))?|[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+|\^(?:\([^()]{1,32}\)|\{[^{}]{1,32}\}|[A-Za-z0-9]+)|[Σ∫*+\-−×÷≈=<>≤≥]/g
+ function symbols(s){
+   const nodes=[]
+   let pos=0
+   for(const m of s.matchAll(atom)){
+     if(m.index>pos)nodes.push(s.slice(pos,m.index))
+     const [token,name,key,sub]=m
+     if(name){
+       const label=key?.replace(/[{}]/g,'')||(sub?fromIndex(sub):name==='Ed'?'d':'')
+       const letter=el('var',name==='Ed'?'E':name)
+       nodes.push(label?span('atom',letter,el('sub',label)):letter)
+     }else if(token.startsWith('^')){
+       const power=token.slice(1).replace(/^[(\{]|[)\}]$/g,'')
+       nodes.push(el('sup',...symbols(power)))
+     }else if(raised.includes(token[0])){
+       nodes.push(el('sup',[...token].map(c=>'0123456789+−'[raised.indexOf(c)]).join('')))
+     }else if(token==='*'&&/[pq]/.test(s[m.index-1]))nodes.push(el('sup','∗'))
+     else if(token==='Σ'||token==='∫')nodes.push(span('big',token==='Σ'?'∑':token))
+     else nodes.push(span('op',token==='-'?'−':token))
+     pos=m.index+token.length
+   }
+   if(pos<s.length)nodes.push(s.slice(pos))
+   return nodes
+ }
+ // Split only at the outer level. In particular, a sign in an exponent is never a line break.
+ function split(s,signs){
+   let level=0,start=0
+   const parts=[]
+   for(let i=0;i<s.length;i++){
+     if('([{'.includes(s[i]))level++
+     if(')]}'.includes(s[i]))level--
+     if(!level&&signs.includes(s[i])&&s[i-1]!=='^'){
+       parts.push(s.slice(start,i),s[i]);start=i+1
+     }
+   }
+   parts.push(s.slice(start))
+   return parts
+ }
+ const unbox=s=>s.startsWith('(')&&s.endsWith(')')&&!/\).+\(/.test(s)?s.slice(1,-1):s
+ function fraction(top,bottom){
+   return span('frac',span('num',...symbols(unbox(top))),span('den',...symbols(unbox(bottom))))
+ }
+ function term(s,bounds){
+   if(s.startsWith('|')&&s.endsWith('|'))return span('abs',...formula(s.slice(1,-1),null))
+   if(s.startsWith('∫')&&s.endsWith('dt')){
+     const integral=span('integral',span('big','∫'))
+     if(bounds)integral.append(span('upper',...symbols(bounds[2])),span('lower',...symbols(bounds[1])))
+     const content=s.slice(1,-2).replace(/^\{|\}$/g,'')
+     return span('integrand',integral,...formula(content,null),span('diff',...symbols('dt')))
+   }
+   const factors=split(s,'×')
+   const part=t=>{
+     const a=split(t,'/÷')
+     if(a.length===3&&a[0]&&a[2])return fraction(a[0],a[2])
+     if(/^\([^()/÷]+[/÷][^()/÷]+\)$/.test(t))return fraction(...t.slice(1,-1).split(/[/÷]/))
+     return span('term',...symbols(t))
+   }
+   if(factors.length===3&&factors[0].startsWith('[')&&factors[2].endsWith('÷2'))
+     return fraction(s.slice(0,-2),'2')
+   return span('product',...factors.map((v,i)=>i%2?span('op',v):part(v)))
+ }
+ function formula(s,bounds){
+   if(s.startsWith('|')&&s.endsWith('|')||s.startsWith('∫'))return [term(s,bounds)]
+   const parts=split(s,'=≈<>≤≥')
+   if(parts.length>1)return parts.flatMap((v,i)=>i%2?[el('wbr'),span('op',v)]:v?formula(v,bounds):[])
+   const sums=split(s,'+−')
+   return sums.map((v,i)=>i%2?span('op',v):term(v,bounds))
+ }
+ const candidate=/[A-Za-zΔΣα-ω₀-₉ᵢₘₙⱼₖₐₑₓ₊₋⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻0-9_(){}\[\]∫∞÷×+\-−－＋=＝<>＜＞≈≤≥|^*%./ \t]+/g
+ const looksMath=/[₀-₉ᵢₘₙⱼₖₐₑₓ₊₋⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ΔΣα-ω∫∞÷×+−－＋=＝<>＜＞≈≤≥^]|[A-Za-z]_|[pq]\*|^([A-Za-z]|Ed|M[CLU]|TU|[A-Za-z]\([iS\d]+\))$|\w\s*\/\s*\w/
+ function inline(line,bounds){
+   const nodes=[]
+   let pos=0
+   for(const m of line.matchAll(candidate)){
+     const raw=m[0].trim()
+     if(!looksMath.test(raw)||raw.length>420||/https?:|www\.|[A-Za-z]{5}/.test(raw))continue
+     const start=m.index+m[0].indexOf(raw)
+     if(start>pos)nodes.push(line.slice(pos,start))
+     const s=raw.replace(/[ \t]/g,'').replace(/[＝＋－＜＞]/g,c=>'=+−<>'['＝＋－＜＞'.indexOf(c)])
+     const math=span('math',...formula(s,bounds))
+     math.dataset.math=raw
+     math.setAttribute('role','math')
+     math.setAttribute('aria-label',raw)
+     pos=start+raw.length
+     if(/[，。、；？！）]/.test(line[pos]||''))nodes.push(span('punct',math,line[pos++]))
+     else nodes.push(math)
+   }
+   if(pos<line.length)nodes.push(line.slice(pos))
+   return nodes
+ }
+ const tableLine=s=>s&&(/\s[|｜]\s/.test(s)||/^\s*[|｜].+[|｜].+[|｜]\s*$/.test(s))
+ const cells=s=>s.trim().replace(/^[|｜]|[|｜]$/g,'').split(/[|｜]/).map(t=>t.trim())
+ function tableCell(value,tag){
+   const pair=value.match(/^（([^，]+，)([^，]+)）$/)
+   if(!pair)return el(tag,...inline(value))
+   return el(tag,span('pair',span('pay','（',...inline(pair[1])),span('pay',...inline(pair[2]),'）')))
+ }
+ function wordsRatio(line){
+   const m=line.match(/^([A-Z\u4e00-\u9fff]{1,14}(?:（[A-Z]）)?)\s*[=＝]\s*([（\u4e00-\u9fff][\u4e00-\u9fffA-Z（） ×]{1,60})\s*[÷/]\s*([（\u4e00-\u9fff][\u4e00-\u9fffA-Z（） ×]{1,60})([。，]|$)/)
+   if(!m)return
+   const factors=(s,cls)=>span(cls,...s.trim().replace(/^（(.+)）$/,'$1').split(/\s*×\s*/).map((t,i)=>span('factor',i?' × ':'',t)))
+   const ratio=span('words',span('lhs',...inline(m[1]),' = '),span('frac',factors(m[2],'num'),factors(m[3],'den')))
+   if(m[0].length>=30)ratio.classList.add('wm-long')
+   ratio.dataset.math=m[0].slice(0,m[0].length-m[4].length)
+   return [ratio,...inline(line.slice(ratio.dataset.math.length))]
+ }
+ function block(text,cls='prose',tag='div'){
+   const box=el(tag)
+   box.className=cls
+   const lines=text.split('\n')
+   const limits=text.match(/下限\s*([a-z][₀-₉])、上限\s*([a-z][₀-₉])/)
+   for(let i=0;i<lines.length;){
+     const line=lines[i++]
+     if(tableLine(line)&&tableLine(lines[i])){
+       const table=el('table'),head=table.createTHead(),body=table.createTBody()
+       table.className='wm-table'
+       const row=(parent,line,tag)=>parent.insertRow().append(...cells(line).map(t=>tableCell(t,tag)))
+       row(head,line,'th')
+       while(tableLine(lines[i])){
+         if(!/^[\s:|｜-]+$/.test(lines[i]))row(body,lines[i],'td')
+         i++
+       }
+       const wrap=el('div',table)
+       wrap.className='wm-scroll'
+       if(table.querySelector('.wm-pair'))wrap.classList.add('wm-matrix')
+       box.append(wrap)
+     }else{
+       const ratio=wordsRatio(line)
+       if(ratio){
+         box.append(...ratio)
+         if(i<lines.length)box.append('\n')
+         continue
+       }
+       const nodes=inline(line,limits)
+       const math=nodes.find(n=>n.dataset?.math||n.firstChild?.dataset?.math)
+       const raw=math?.dataset.math||math?.firstChild?.dataset.math
+       if(raw&&/[＝=]/.test(raw)&&(/^(?:计算公式|[①②](?:弧|点)弹性[^　]*)　/.test(line)||/^[A-Za-zΔΣ＝=(]/.test(line)&&line.length-raw.length<8)){
+         box.append(span('display',...nodes))
+       }else box.append(...nodes)
+       if(i<lines.length)box.append('\n')
+     }
+   }
+   return box
+ }
+ function plain(fragment){
+   for(const m of fragment.querySelectorAll('[data-math]'))m.replaceWith(m.dataset.math)
+   for(const tr of fragment.querySelectorAll('.wm-table tr'))tr.replaceWith([...tr.cells].map(c=>c.textContent).join(' ｜ ')+'\n')
+   return fragment.textContent
+ }
+ function selection(range){
+   const r=range.cloneRange()
+   const parent=n=>(n.nodeType===1?n:n.parentElement)?.closest('[data-math]')
+   const start=parent(r.startContainer),end=parent(r.endContainer)
+   if(start)r.setStartBefore(start)
+   if(end)r.setEndAfter(end)
+   const fragment=r.cloneContents()
+   return fragment.querySelector('[data-math]')?plain(fragment):null
+ }
+ document.addEventListener('copy',e=>{
+   const s=window.getSelection()
+   if(!e.clipboardData||s?.isCollapsed||!s?.rangeCount||document.activeElement?.matches('input,textarea'))return
+   const text=selection(s.getRangeAt(0))
+   if(text){e.clipboardData.setData('text/plain',text);e.preventDefault()}
+ })
+ window.WenMath={block,selection,plain}
+})()
