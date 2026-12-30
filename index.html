@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#176655">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23176655' width='40' height='40' rx='12'/%3E%3Cpath fill='%23fffdf2' d='M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z'/%3E%3C/svg%3E">
   <title>温书 · 同学复习室</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-guAA/suQba2N4I8S2ggQ2JTbH9VeYWU/RmD2St9gw04='; connect-src 'self' https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-XWnMM/JLPGLtvt1WGq0ab0AIchw/xKk7QNtUOAQF6U8='; connect-src 'self' https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence wss://router.metapage.io https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <style>:root{--ink:#193d35;--jade:#155e4e;--soft:#e6f1ea;--muted:#597068;--line:#dce5df;color:var(--ink);background:#f6f7f2;font:16px/1.75 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -706,8 +706,22 @@ dialog:has(#feedback-form,#feedback-success){width:min(580px,96vw)}
 .news-link.unread .news-title{color:#163f33;font-weight:600}
 .news-next{margin-left:auto;font-size:21px;line-height:1;color:#779486}
 .news-badge,.news-kind{background:#ffedc6;color:#83530d;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:650;line-height:1.6;white-space:nowrap}
-.news-online{color:#687b71;gap:6px;flex:none;font-variant-numeric:tabular-nums}
-.news-online.connected{color:#156450;background:#e6f4eb}
+.news-online{color:#65756e;gap:7px;flex:none;padding-inline:13px;border-radius:30px;font-variant-numeric:tabular-nums}
+.stat-info{margin:9px auto 0;line-height:1.75;text-align:left}
+.stat-info summary{cursor:pointer;text-align:center}
+.stat-info[open] summary{margin-bottom:6px}
+.news-online.backup{color:var(--tint-ink,#755321);background:var(--soft,#fff3d9)}
+.news-online .symbol{width:18px;height:18px}
+.news-online b{font:750 18px/1.1 "Segoe UI",system-ui,sans-serif;vertical-align:-1px}
+.news-online .together-short{display:none}
+.news-online.connected::after{content:"";width:6px;height:6px;background:#21835b;border-radius:50%;margin:0 3px 0 2px;box-shadow:0 0 0 3px #21835b1a}
+[data-look=orbit] .news-online.connected::after{background:#77dfaf;box-shadow:0 0 0 3px #77dfaf20}
+@media(max-width:640px){
+  .news-online .together-short{display:inline}
+  .news-online .together-wide{display:none}
+  .news-online b{font-size:16px}
+}
+.news-online.connected{color:#125941;background:#e3f4ea;font-weight:550}
 .news-center{display:grid;gap:14px}
 .news-center details{background:#fcfdfb;border:1px solid #dae8de;border-radius:14px;padding:15px 18px;overflow-wrap:anywhere}
 .news-center summary{cursor:pointer;list-style:none;position:relative;padding-right:20px;line-height:1.55}
@@ -1306,6 +1320,8 @@ html[data-look=orbit] body:has(#login:not([hidden])){
     <p id="error" role="alert"></p>
     <button id="enter" type="submit" class="primary">进入课程</button>
     <div class="safe small muted">口令只在本机验证，不会上传</div>
+    <details class="stat-info small muted"><summary>在线人数与隐私</summary>
+    进入课程后，Metapage 转发加密的临时签到，可看到连接 IP、站点来源和随机频道名。连接失败时由原统计服务接收临时编号和课程签到凭证。统计不包含口令、个人识别码、学习内容或 API 密钥。</details>
   </form>
   <div id="course" class="wrap" hidden>
     <div class="intro">
@@ -2944,9 +2960,11 @@ function storageIssue(){
   document.querySelector('.lesson')?.classList.add('save-failed')
   $('#save-state').textContent='暂存于本页'
 }
-async function derive(pass){
+let attendanceTicket
+async function derive(pass,forCourse=false){
   const input=await crypto.subtle.importKey('raw',utf8.encode(pass),'PBKDF2',false,['deriveBits'])
   const data=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},input,256)
+  if(forCourse)attendanceTicket=roomNews.deriveTicket(data).catch(()=>null)
   return crypto.subtle.importKey('raw',data,'AES-GCM',false,['decrypt','encrypt'])
 }
 async function unlock(secret,key,encoded){
@@ -3019,7 +3037,7 @@ $('#login').onsubmit=async event=>{
       $('#error').textContent='未能加载课程，请检查网络后重试。'
       return
     }
-    courseKey=await derive(pass)
+    courseKey=await derive(pass,true)
     data=await shelf.unpack(sealed)
     try{catalog=await shelf.directory(true)}
     catch{
@@ -4177,9 +4195,103 @@ function submitFeedback({type,rating,message,chapter},id){
 })()
 
 ;
+/* Only 16 bytes of opaque channel name reach the URL. The remaining 32 are never sent to the relay.
+   The sole payload is a flag, UTC seconds and a short-lived random browser ID. */
+window.WenRoom=async function(secret,visitor,display,failed){
+ if(!(secret instanceof Uint8Array)||secret.length!==48)throw Error('缺少统计凭据')
+ const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+ const channel=hex(secret.subarray(0,16))
+ const key=await crypto.subtle.importKey('raw',secret.subarray(16),'AES-GCM',false,['encrypt','decrypt'])
+ const ws=new WebSocket('wss://router.metapage.io/'+channel)
+ ws.binaryType='arraybuffer'
+ const seen=new Map(),lifetime=110
+ const seconds=()=>Math.floor(Date.now()/1000)
+ let ready=false,closed=false,reply,pulse,displayTimer,paint,answered=0
+ let remaining=500,windowStart=seconds()
+ let timeout=setTimeout(disconnect,9000)
+ const stamp=()=>visitor?visitor().replaceAll('-',''):''
+ function draw(){
+   if(!ready||closed)return
+   const now=seconds()
+   for(const [id,t] of seen)if(now-t>=lifetime||t>now+20)seen.delete(id)
+   if(!paint)paint=setTimeout(()=>{paint=null;display(seen.size)},80)
+ }
+ function update(){
+   draw()
+   if(!closed)displayTimer=setTimeout(update,10000)
+ }
+ function stop(){
+   if(closed)return
+   closed=true
+   clearTimeout(timeout);clearTimeout(pulse);clearTimeout(reply);clearTimeout(displayTimer);clearTimeout(paint)
+   ws.onopen=ws.onclose=ws.onerror=ws.onmessage=null
+   ws.close()
+ }
+ function disconnect(){
+   if(closed)return
+   stop()
+   failed()
+ }
+ async function send(kind){
+   if(closed)return
+   try{
+     const id=stamp(),now=seconds(),iv=crypto.getRandomValues(new Uint8Array(12))
+     const body=new Uint8Array(21),packet=new Uint8Array(49)
+     body[0]=kind
+     new DataView(body.buffer).setUint32(1,now)
+     if(id)body.set(id.match(/../g).map(x=>parseInt(x,16)),5)
+     const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,body)
+     if(closed)return
+     packet.set(iv);packet.set(new Uint8Array(sealed),12)
+     if(ws.readyState!==1||ws.bufferedAmount>4096)return disconnect()
+     ws.send(packet)
+     if(id){seen.set(id,now);draw()}
+   }catch{disconnect()}
+ }
+ async function beat(){
+   await send(0)
+   if(!closed)pulse=setTimeout(beat,40000)
+ }
+ ws.onerror=ws.onclose=disconnect
+ ws.onopen=async()=>{
+   clearTimeout(timeout)
+   await send(visitor?1:2)
+   if(closed)return
+   timeout=setTimeout(()=>{ready=true;update()},2100)
+   if(visitor)pulse=setTimeout(beat,40000)
+ }
+ ws.onmessage=async event=>{
+   if(closed||!(event.data instanceof ArrayBuffer)||event.data.byteLength!==49)return
+   const now=seconds()
+   if(windowStart!==now){remaining=500;windowStart=now}
+   if(remaining--<=0)return
+   const packet=new Uint8Array(event.data)
+   let data
+   try{
+     data=await crypto.subtle.decrypt({name:'AES-GCM',iv:packet.subarray(0,12)},key,packet.subarray(12))
+   }catch{return}
+   const view=new DataView(data),kind=view.getUint8(0),time=view.getUint32(1)
+   if(closed||kind>2||time>now+20||now-time>=lifetime)return
+   if(kind!==2){
+     const id=hex(new Uint8Array(data,5))
+     if(!seen.has(id)&&seen.size>=1000)return
+     if(time>(seen.get(id)||0)){
+       seen.set(id,time)
+       draw()
+     }
+   }
+   if(kind&&visitor&&!reply&&now-time<=5){
+     reply=setTimeout(()=>{reply=null;answered=seconds();return send(0)},(now===answered?750:100)+Math.random()*420)
+   }
+ }
+ return stop
+}
+
+;
 /* Course-only status. A hidden tab never sends attendance, and losing the network is not zero. */
-window.WenPresence=function({active,learner=false,poll,render}){
+window.WenPresence=function({active,learner=false,poll,render,ticket}){
  const lifetime=110000
+ let wire,reconnect,retries=0
  let visitor,last,request,timer,expiry,failures=0,attempt=0
  function visitorId(){
    const key='ws.presence',now=Date.now()
@@ -4205,19 +4317,21 @@ window.WenPresence=function({active,learner=false,poll,render}){
    if(last&&(age<0||age>=lifetime))last=null
    if(last)expiry=setTimeout(()=>show(pending()),lifetime-age)
    const known=!!last&&!status
-   const label=known?'在线 '+last.count:last?'上次 '+last.count:status||pending()
+   const backup=known&&last.backup
+   const label=known?(backup?last.count+' 人 · 备用':'在线 '+last.count):last?'上次 '+last.count:status||pending()
    const time=last?new Date(last.at).toTimeString().slice(0,8):''
-   const hint=known?'最近 110 秒活跃的学习端浏览器数，同一浏览器多个标签页只计一次。':hints[status||pending()]
+   const hint=known?(backup?'主连接暂不可用，只显示备用服务的部分人数。':'')+
+     '近 110 秒活跃的学习端浏览器数，多开只算一次。'+(learner?'含你。':'工作台不计入。'):hints[status||pending()]
    const detail=hint+(time?'上次更新 '+time+'。':'')+(status==='已离线'?'':'点击刷新。')
-   render({label,known,detail})
+   render({label,known,backup,detail,count:known?last.count:null})
  }
- function valid(count){
+ function valid(count,backup=false){
    if(!Number.isSafeInteger(count)||count<0)throw Error('人数无效')
-   last={count,at:Date.now()}
+   last={count,backup,at:Date.now()}
    failures=0
    show()
  }
- function stop(){
+ function stopPoll(){
    clearTimeout(timer)
    clearTimeout(expiry)
    request?.abort()
@@ -4228,13 +4342,12 @@ window.WenPresence=function({active,learner=false,poll,render}){
    timer=null
    if(document.hidden||!active()||request)return
    if(!navigator.onLine){last=null;show('已离线');return}
-   attempt=Date.now()
    if(!last)show(pending())
    const job=request=new AbortController()
    const timeout=setTimeout(()=>job.abort(),12000)
    try{
      const n=await poll(job.signal,learner?visitorId():null)
-     if(request===job)valid(n)
+     if(request===job)valid(n,!!ticket)
    }catch{
      if(request===job){failures++;show(pending())}
    }finally{
@@ -4245,16 +4358,57 @@ window.WenPresence=function({active,learner=false,poll,render}){
      }
    }
  }
+ function stop(){
+   stopPoll()
+   clearTimeout(reconnect)
+   reconnect=null
+   wire?.abort()
+   wire=null
+ }
+ function start(){
+   if(document.hidden||!active()||wire||reconnect||timer||request)return
+   if(!ticket||!navigator.onLine){tick();return}
+   connect()
+ }
+ async function connect(){
+   reconnect=null
+   if(document.hidden||!active()||!navigator.onLine){stop();return}
+   if(!last)show(pending())
+   const job=wire=new AbortController()
+   function fallback(){
+     if(wire!==job)return
+     job.abort()
+     wire=null
+     reconnect=setTimeout(connect,[15000,30000,60000][Math.min(retries++,2)])
+     if(last&&!last.backup)show('重连中')
+     if(!timer&&!request)tick()
+   }
+   const timeout=setTimeout(fallback,5000)
+   try{
+     const key=await ticket(job.signal)
+     if(job.signal.aborted)return
+     const close=await window.WenRoom(key,learner?visitorId:null,n=>{
+       if(job.signal.aborted)return
+       if(document.hidden||!active()){stop();return}
+       stopPoll()
+       retries=0
+       valid(n)
+     },fallback)
+     if(job.signal.aborted)close()
+     else job.signal.addEventListener('abort',close,{once:true})
+   }catch{fallback()}
+   finally{clearTimeout(timeout)}
+ }
  function reset(event){
    stop()
    if(!active()||document.hidden)return
-   if(learner&&event?.type==='visibilitychange'&&last&&!failures&&navigator.onLine){
+   if(!ticket&&learner&&event?.type==='visibilitychange'&&last&&!failures&&navigator.onLine){
      const wait=last.at+20000-Date.now()
      if(wait>0&&wait<=20000){show();timer=setTimeout(tick,wait);return}
    }
-   failures=0
+   failures=retries=0
    if(last)show('连接中')
-   tick()
+   start()
  }
  document.addEventListener('visibilitychange',reset)
  window.addEventListener('online',reset)
@@ -4262,8 +4416,8 @@ window.WenPresence=function({active,learner=false,poll,render}){
  window.addEventListener('pagehide',stop)
  window.addEventListener('pageshow',e=>{if(e.persisted)reset()})
  return {
-   start(){if(!timer&&!request)tick()},
-   retry(){if(!request&&Date.now()-attempt>1800)reset()}
+   start,stop,
+   retry(){if(Date.now()-attempt>1800){attempt=Date.now();reset()}}
  }
 }
 
@@ -4336,12 +4490,17 @@ const roomNews=(()=>{
       show.title=label.textContent
     }
   }
+  async function deriveTicket(data){
+    const root=await crypto.subtle.importKey('raw',data,'HKDF',false,['deriveBits'])
+    const params={name:'HKDF',hash:'SHA-256',salt:new Uint8Array(),info:utf8.encode('wenshu/attendance/v1')}
+    return new Uint8Array(await crypto.subtle.deriveBits(params,root,384))
+  }
   let presence
   function start(){
     $('#course .intro').after(row)
     render()
     presence=window.WenPresence({
-      learner:true,active:()=>!$('#course').hidden,
+      learner:true,active:()=>!$('#course').hidden,ticket:()=>attendanceTicket,
       async poll(signal,id){
         const res=await fetch('https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence',{
           method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
@@ -4349,9 +4508,14 @@ const roomNews=(()=>{
         })
         if(res.ok)return (await res.json()).count
       },
-      render({label,known,detail}){
-        count.textContent=label
-        online.classList.toggle('connected',known)
+      render({label,known,detail,count:n,backup}){
+        if(known&&!backup){
+          label=n+' 人在复习'
+          const wide=el('span',n>1?' 人正在一起复习':' 人正在复习','together-wide')
+          count.replaceChildren(el('b',String(n)),wide,el('span',' 人在复习','together-short'))
+        }else count.textContent=label
+        online.classList.toggle('connected',known&&!backup)
+        online.classList.toggle('backup',backup)
         online.title=detail
         online.setAttribute('aria-label',label+'。'+detail)
       }
@@ -4359,7 +4523,7 @@ const roomNews=(()=>{
     presence.start()
     window.addEventListener('wenshu-refresh',render)
   }
-  return {start,render}
+  return {start,render,deriveTicket}
 })()
 
 ;
