@@ -94,6 +94,8 @@ window.Publisher=(()=>{
       }else if(change.action==='remove'){
         const idx=c.files.findIndex(f=>f.id===id)
         if(idx<0)throw Error(stale)
+        const studyText=c.files[idx].studyText
+        if(studyText&&/^[a-f0-9]{32}$/.test(studyText))set('extras/'+studyText+'.bin',null)
         c.files.splice(idx,1)
         set('extras/'+id+'.bin',null)
       }else if(change.action==='visibility'&&['pages','questions'].includes(kind)&&typeof change.hidden==='boolean'){
