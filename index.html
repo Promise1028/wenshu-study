@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#176655">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23176655' width='40' height='40' rx='12'/%3E%3Cpath fill='%23fffdf2' d='M7 12q6 0 11 4v15q-5-4-11-4zm26 0q-6 0-11 4v15q5-4 11-4z'/%3E%3C/svg%3E">
   <title>温书 · 同学复习室</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-am4U41HjnFzhZZcLWfjyP5sk1dyRVmz7MJQq5ylbe2s='; connect-src 'self' https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-guAA/suQba2N4I8S2ggQ2JTbH9VeYWU/RmD2St9gw04='; connect-src 'self' https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/feedback https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence https://api.deepseek.com/chat/completions https://ark.cn-beijing.volces.com/api/v3/chat/completions; object-src 'none'; frame-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <style>:root{--ink:#193d35;--jade:#155e4e;--soft:#e6f1ea;--muted:#597068;--line:#dce5df;color:var(--ink);background:#f6f7f2;font:16px/1.75 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -4177,12 +4177,102 @@ function submitFeedback({type,rating,message,chapter},id){
 })()
 
 ;
+/* Course-only status. A hidden tab never sends attendance, and losing the network is not zero. */
+window.WenPresence=function({active,learner=false,poll,render}){
+ const lifetime=110000
+ let visitor,last,request,timer,expiry,failures=0,attempt=0
+ function visitorId(){
+   const key='ws.presence',now=Date.now()
+   try{visitor=JSON.parse(localStorage.getItem(key))||visitor}catch{}
+   if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(visitor?.id)||!(visitor.until>now)){
+     const hex=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+     visitor={id:hex.replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5')}
+   }
+   visitor.until=now+lifetime
+   try{localStorage.setItem(key,JSON.stringify(visitor))}catch{}
+   return visitor.id
+ }
+ const pending=()=>failures>=3?'统计暂不可用':failures?'重连中':'连接中'
+ const hints={
+   '连接中':'正在获取在线人数。',
+   '重连中':'在线人数暂未更新，正在自动重连。',
+   '统计暂不可用':'当前网络可能连不上统计服务。会自动重试，不影响学习。',
+   '已离线':'已断网，恢复网络后会自动更新人数。'
+ }
+ function show(status){
+   clearTimeout(expiry)
+   const age=last&&Date.now()-last.at
+   if(last&&(age<0||age>=lifetime))last=null
+   if(last)expiry=setTimeout(()=>show(pending()),lifetime-age)
+   const known=!!last&&!status
+   const label=known?'在线 '+last.count:last?'上次 '+last.count:status||pending()
+   const time=last?new Date(last.at).toTimeString().slice(0,8):''
+   const hint=known?'最近 110 秒活跃的学习端浏览器数，同一浏览器多个标签页只计一次。':hints[status||pending()]
+   const detail=hint+(time?'上次更新 '+time+'。':'')+(status==='已离线'?'':'点击刷新。')
+   render({label,known,detail})
+ }
+ function valid(count){
+   if(!Number.isSafeInteger(count)||count<0)throw Error('人数无效')
+   last={count,at:Date.now()}
+   failures=0
+   show()
+ }
+ function stop(){
+   clearTimeout(timer)
+   clearTimeout(expiry)
+   request?.abort()
+   request=null
+   timer=null
+ }
+ async function tick(){
+   timer=null
+   if(document.hidden||!active()||request)return
+   if(!navigator.onLine){last=null;show('已离线');return}
+   attempt=Date.now()
+   if(!last)show(pending())
+   const job=request=new AbortController()
+   const timeout=setTimeout(()=>job.abort(),12000)
+   try{
+     const n=await poll(job.signal,learner?visitorId():null)
+     if(request===job)valid(n)
+   }catch{
+     if(request===job){failures++;show(pending())}
+   }finally{
+     clearTimeout(timeout)
+     if(request===job){
+       request=null
+       timer=setTimeout(tick,failures?[3000,10000,25000,45000][Math.min(failures-1,3)]:45000)
+     }
+   }
+ }
+ function reset(event){
+   stop()
+   if(!active()||document.hidden)return
+   if(learner&&event?.type==='visibilitychange'&&last&&!failures&&navigator.onLine){
+     const wait=last.at+20000-Date.now()
+     if(wait>0&&wait<=20000){show();timer=setTimeout(tick,wait);return}
+   }
+   failures=0
+   if(last)show('连接中')
+   tick()
+ }
+ document.addEventListener('visibilitychange',reset)
+ window.addEventListener('online',reset)
+ window.addEventListener('offline',reset)
+ window.addEventListener('pagehide',stop)
+ window.addEventListener('pageshow',e=>{if(e.persisted)reset()})
+ return {
+   start(){if(!timer&&!request)tick()},
+   retry(){if(!request&&Date.now()-attempt>1800)reset()}
+ }
+}
+
 const roomNews=(()=>{
   outlines.broadcast='M3 10v4a2 2 0 0 0 2 2h5l9 4V4l-9 4H5a2 2 0 0 0-2 2ZM10 8v8M5 16l1.3 4h3L8 16M21 10q2 2 0 4'
   outlines.people='M15 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1M8.5 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM15 4a3.5 3.5 0 0 1 0 7m2 3a5 5 0 0 1 5 5v1'
   const row=el('div','','news-bar'),show=button('',open,'news-link'),label=el('span','','news-title')
-  const badge=el('span','','news-badge'),count=el('span','在线 —')
-  const online=button('',()=>toast(online.title),'news-online')
+  const badge=el('span','','news-badge'),count=el('span','连接中')
+  const online=button('',()=>{toast(online.title);presence?.retry()},'news-online')
   count.id='online-count'
   count.setAttribute('role','status')
   online.append(icon('people'),count)
@@ -4246,67 +4336,27 @@ const roomNews=(()=>{
       show.title=label.textContent
     }
   }
-  // Only a short-lived, random browser ID is used for presence, never the notebook ID.
-  let visitor,timer,request,last=0
-  function visitorId(){
-    const key='ws.presence',now=Date.now()
-    try{visitor=JSON.parse(localStorage.getItem(key))||visitor}catch{}
-    if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(visitor?.id)||!(visitor.until>now))visitor={id:crypto.randomUUID()}
-    visitor.until=now+110000
-    try{localStorage.setItem(key,JSON.stringify(visitor))}catch{}
-    return visitor.id
-  }
-  function display(n){
-    const valid=Number.isSafeInteger(n)&&n>=0
-    count.textContent='在线 '+(valid?n:'—')
-    online.classList.toggle('connected',valid)
-    online.title=valid?'最近 110 秒内打开学习端的活跃浏览器数。同一浏览器的多个标签页只计一次。':'在线人数暂不可用，仍可继续学习。'
-    online.setAttribute('aria-label',count.textContent+'。'+online.title)
-  }
-  function pause(){
-    clearTimeout(timer)
-    request?.abort()
-    request=null
-  }
-  async function pulse(){
-    pause()
-    if(!navigator.onLine||document.hidden||$('#course').hidden){
-      if(!navigator.onLine)display()
-      return
-    }
-    const wait=last+20000-Date.now()
-    if(wait>0&&wait<=20000){timer=setTimeout(pulse,wait);return}
-    const task=request=new AbortController()
-    const timeout=setTimeout(()=>task.abort(),12000)
-    try{
-      const res=await fetch('https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence',{
-        method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
-        signal:task.signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},
-        body:JSON.stringify({auth:feedbackAuth,id:visitorId()})
-      })
-      const result=res.ok?await res.json():null
-      if(request===task){
-        display(result?.count)
-        last=Date.now()
-      }
-    }catch{if(request===task)display()}
-    finally{
-      clearTimeout(timeout)
-      if(request===task){
-        request=null
-        timer=setTimeout(pulse,45000)
-      }
-    }
-  }
+  let presence
   function start(){
     $('#course .intro').after(row)
     render()
-    display()
-    pulse()
-    document.addEventListener('visibilitychange',pulse)
-    window.addEventListener('offline',pulse)
-    window.addEventListener('online',()=>{last=0;pulse()})
-    window.addEventListener('pagehide',pause)
+    presence=window.WenPresence({
+      learner:true,active:()=>!$('#course').hidden,
+      async poll(signal,id){
+        const res=await fetch('https://wenshu-class-uri1r54.yi969832.chatgpt.site/api/presence',{
+          method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+          signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({auth:feedbackAuth,id})
+        })
+        if(res.ok)return (await res.json()).count
+      },
+      render({label,known,detail}){
+        count.textContent=label
+        online.classList.toggle('connected',known)
+        online.title=detail
+        online.setAttribute('aria-label',label+'。'+detail)
+      }
+    })
+    presence.start()
     window.addEventListener('wenshu-refresh',render)
   }
   return {start,render}
