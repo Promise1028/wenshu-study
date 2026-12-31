@@ -3,6 +3,31 @@
 ;(() => {
   const $ = selector => document.querySelector(selector)
   const chapter = $('#chapter')
+  const book = $('#book')
+  const slot = n=>book.value+':'+n
+  function options(){
+    chapter.replaceChildren(...session.chapters.map((c,i)=>new Option(c.title,i)))
+    $('#file-error').textContent = ''
+  }
+  book.onchange = async()=>{
+    if(busy)return
+    busy = true
+    const picker = $('#manage')
+    picker.inert = true
+    $('#progress').textContent = '正在读取课程…'
+    try{
+      catalog = await session.select(Number(book.value))
+      $('#publish-error').textContent=''
+      options()
+      render()
+    }catch(e){
+      book.value=String(session.active)
+      $('#publish-error').textContent=e.message||'课程未能载入，请稍后重试。'
+    }finally{
+      busy = picker.inert = false
+      $('#progress').textContent = ''
+    }
+  }
   const drafts = new Map()
   const kinds = {pages:'课件', questions:'作业'}
   const types = { 'application/pdf':'PDF', 'image/jpeg':'JPG', 'image/png':'PNG', 'image/webp':'WebP' }
@@ -59,7 +84,8 @@
       session = await window.Publisher.connect($('#code').value.trim(), $('#token').value.trim())
       clearCredentials()
       catalog = session.catalog
-      chapter.replaceChildren(...session.chapters.map((c,i)=>new Option(c.title,i)))
+      book.replaceChildren(...session.names.map((name,i)=>new Option(name,i)))
+      options()
       $('#login').hidden = true
       $('#manage').hidden = $('#logout').hidden = false
       render()
@@ -104,7 +130,7 @@
   }
 
   function renderDraft() {
-    const file = drafts.get(chapter.selectedIndex)
+    const file = drafts.get(slot(chapter.selectedIndex))
     $('#draft').hidden = !file
     $('#filename').textContent = file ? file.name+' · '+formatSize(file.size) : ''
     $('#pick-label').textContent = file ? '重新选择' : '选择文件'
@@ -126,7 +152,16 @@
       button.classList.toggle('restore',hidden)
       button.textContent = hidden ? '恢复' : '下架'
       button.setAttribute('aria-label',button.textContent+kinds[kind])
-      button.onclick = () => publish({action:'visibility',chapter:index,kind,hidden:!hidden})
+      button.onclick = () => {
+        const action=()=>publish({action:'visibility',chapter:index,kind,hidden:!hidden})
+        if(hidden)return action()
+        const dialog = $('dialog')
+        $('#confirm-title').textContent='从学习端下架'+kinds[kind]+'？'
+        $('#confirm-text').textContent=session.names[session.active]+' · '+current.title+'。同学将无法在更新后的目录查看这份资料，已经下载的副本会保留。'
+        $('#cancel').onclick=()=>dialog.close()
+        $('#confirm').onclick=()=>{dialog.close();action()}
+        dialog.showModal()
+      }
     }
     const files = $('#files')
     files.replaceChildren()
@@ -140,7 +175,7 @@
       remove.onclick = () => {
         const dialog = $('dialog')
         $('#confirm-title').textContent = '删除这份补充资料？'
-        $('#confirm-text').textContent = '将从「'+current.title+'」删除「'+f.name+'」。恢复时需要重新上传。'
+        $('#confirm-text').textContent = '将从「'+session.names[session.active]+' · '+current.title+'」删除「'+f.name+'」。恢复时需要重新上传。'
         $('#cancel').onclick = () => dialog.close()
         $('#confirm').onclick = () => {
           dialog.close()
@@ -169,17 +204,17 @@
     else if (!file.size) error = '文件为空，请重新选择。'
     else if (!Object.hasOwn(types,file.type)) error = '仅支持 PDF、JPEG、PNG 和 WebP 文件。'
     $('#file-error').textContent = error
-    if (!error) drafts.set(chapter.selectedIndex,file)
+    if (!error) drafts.set(slot(chapter.selectedIndex),file)
     renderDraft()
   }
   $('#clear').onclick = () => {
-    drafts.delete(chapter.selectedIndex)
+    drafts.delete(slot(chapter.selectedIndex))
     $('#file-error').textContent = ''
     renderDraft()
   }
   $('#upload').onclick = () => {
     const index = chapter.selectedIndex
-    const file = drafts.get(index)
+    const file = drafts.get(slot(index))
     if (file) publish({action:'add',chapter:index,file})
   }
   $('#refresh').onclick = () => publish()
@@ -197,7 +232,7 @@
     error.textContent = ''
     try {
       catalog = change ? await session.publish(change,text=>{ progress.textContent=text }) : await session.refresh()
-      if (change?.action==='add') drafts.delete(change.chapter)
+      if (change?.action==='add') drafts.delete(slot(change.chapter))
       render()
       verify()
     } catch (err) {
@@ -256,7 +291,7 @@ window.loadFeedback=async function(password,before,type){
     const time = node('time', new Date(item.created).toLocaleString('zh-CN', {
       year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false
     }))
-    meta.append(node('strong', item.type), node('span', item.chapter ? '第 ' + item.chapter + ' 章' : '全站'), time)
+    meta.append(node('strong', item.type), node('span', item.chapter>=100?'消防工程学 · '+['全课','绪论','第1章','第2章','第3章','第4章','第6章','第7章','第8章','第12章','第13章'][item.chapter-100]:item.chapter?'安全经济学 · 第 '+item.chapter+' 章':'全站'), time)
     if (item.rating) {
       const stars = node('span', '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating))
       stars.className = 'feedback-stars'

@@ -1,5 +1,178 @@
+;(()=>{
+ const node=(tag,text,cls)=>{
+   const e=document.createElement(tag)
+   if(text)e.textContent=text
+   if(cls)e.className=cls
+   if(tag==='button')e.type='button'
+   return e
+ }
+ // Fit the actual page between the controls, including after a rotation or a subject change.
+ function viewport({root,box,stage,full,button,step,cancel,tap}){
+   const controller=new AbortController()
+   const on=(event,fn)=>box.addEventListener(event,fn,{signal:controller.signal,capture:true})
+   let scale=1,start=null,skip=false,writing=false,ignore=0
+   const fingers=new Map()
+   const picture=()=>stage.querySelector('img')
+   function fit(){
+     const img=picture()
+     if(!full()||!img?.naturalWidth||!box.clientHeight)return
+     const ratio=img.naturalWidth/img.naturalHeight
+     const width=Math.floor(Math.min(box.clientWidth,box.clientHeight*ratio)*scale)
+     stage.style.width=width+'px'
+     if(root.classList.contains('dr-reader'))stage.style.height=Math.floor(width/ratio)+'px'
+     stage.style.setProperty('--flag-offset',Math.max(-23,Math.min(0,(width-box.clientWidth)/2))+'px')
+   }
+   const observer=new ResizeObserver(fit)
+   observer.observe(box)
+   function resize(multiplier,origin){
+     scale=Math.max(1,Math.min(multiplier,4))
+     box.classList.toggle('enlarged',scale>1)
+     button.textContent=scale>1?'适应屏幕':'放大'
+     fit()
+     if(origin){
+       const r=stage.getBoundingClientRect()
+       box.scrollBy(r.left+r.width*origin.u-origin.x,r.top+r.height*origin.v-origin.y)
+     }else box.scrollTo((box.scrollWidth-box.clientWidth)/2,(box.scrollHeight-box.clientHeight)/2)
+   }
+   const toggle=()=>resize(scale>1?1:box.clientWidth<620?2.25:1.65)
+   button.onclick=toggle
+   const distance=([a,b])=>Math.hypot(a.x-b.x,a.y-b.y)
+   // Stop touch scrolling during a page gesture so the following tap still reaches the toolbar.
+   box.addEventListener('touchmove',e=>{
+     const first=fingers.values().next().value
+     if(e.cancelable && first && (full()||writing||Math.abs(first.x-first.x0)>Math.abs(first.y-first.y0)))e.preventDefault()
+   },{passive:false,signal:controller.signal})
+   on('pointerdown',e=>{
+     if(!picture()||e.target.closest('.answer-pin,.slide-message,.dr-state')||e.pointerType==='pen')return
+     if(!fingers.size){
+       skip=false
+       writing=!!stage.querySelector('.ws-ink-pad.is-active')
+     }
+     const p={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY}
+     fingers.set(e.pointerId,p)
+     if(fingers.size===2){
+       cancel()
+       e.stopPropagation()
+       const pair=[...fingers.values()],r=stage.getBoundingClientRect()
+       start={d:Math.max(distance(pair),1),scale,u:((pair[0].x+p.x)/2-r.left)/r.width,v:((pair[0].y+p.y)/2-r.top)/r.height}
+     }else if(fingers.size>2)skip=true
+     if(full()&&!writing&&e.pointerType!=='mouse')box.setPointerCapture?.(e.pointerId)
+   })
+   on('pointermove',e=>{
+     const p=fingers.get(e.pointerId)
+     if(!p||skip)return
+     const dx=p.x-e.clientX,dy=p.y-e.clientY
+     p.x=e.clientX;p.y=e.clientY
+     if(start&&fingers.size===2){
+       const pair=[...fingers.values()],d=distance(pair)
+       if(!start.zoom&&Math.abs(d-start.d)<11)return
+       start.zoom=true
+       if(full())resize(start.scale*d/start.d,{...start,x:(pair[0].x+pair[1].x)/2,y:(pair[0].y+pair[1].y)/2})
+     }else if(scale>1&&!writing&&fingers.size===1){
+       box.scrollBy(dx,dy)
+     }
+   })
+   on('pointercancel',()=>{start=null;fingers.clear();ignore=performance.now()+420})
+   on('pointerup',e=>{
+     const point=fingers.get(e.pointerId)
+     if(!point)return
+     point.x=e.clientX;point.y=e.clientY
+     const all=[...fingers.values()]
+     fingers.delete(e.pointerId)
+     const x=point.x-point.x0,y=point.y-point.y0
+     ignore=full()||skip||start||Math.hypot(x,y)>12?performance.now()+420:0
+     if(!skip&&!start?.zoom){
+       const swipe=all.length===(writing?2:1)&&all.every(p=>(p.x-p.x0)*Math.sign(x)>Math.max(42,Math.abs(p.y-p.y0)*1.45))
+       if(swipe&&(scale===1||writing))step(x<0?1:-1)
+       else if(full()&&!writing&&all.length===1&&Math.hypot(x,y)<9)tap()
+     }
+     if(fingers.size)skip=true
+     else start=null
+   })
+   on('click',e=>{
+     if((full()||skip||performance.now()<ignore)&&e.target.closest('.picture')){
+       e.stopPropagation();e.preventDefault()
+       if(full()&&!e.detail&&performance.now()>=ignore)tap()
+     }
+   })
+   const reset=()=>{
+     start=null;fingers.clear()
+     if(full())resize(1)
+     else{scale=1;button.textContent='放大';stage.style.width='';box.classList.remove('enlarged')}
+   }
+   return {fit,reset,toggle,destroy(){controller.abort();observer.disconnect()}}
+ }
+ function gallery({root,rows,current,load,go,title='课件目录'}){
+   const modal=node('dialog','','ws-gallery'),head=node('div','','ws-gallery-head')
+   const close=node('button','关闭'),grid=node('div','','ws-grid')
+   close.onclick=()=>modal.close()
+   head.append(node('strong',title),node('span',rows.length+' 页'),close)
+   modal.append(head,grid)
+   modal.setAttribute('aria-label',title)
+   root.append(modal)
+   const abort=new AbortController(),queue=new Set(),urls=[]
+   let active=0
+   async function fill(item){
+     active++
+     const n=Number(item.dataset.index)
+     try{
+       const source=await load(n,abort.signal)
+       if(!source||abort.signal.aborted)return
+       const img=new Image()
+       img.alt='';img.decoding='async'
+       if(typeof source==='string')img.src=source
+       else{img.src=URL.createObjectURL(source);urls.push(img.src)}
+       await img.decode()
+       if(abort.signal.aborted)return
+       const thumb=node('canvas')
+       thumb.width=264;thumb.height=Math.round(264*img.naturalHeight/img.naturalWidth)
+       thumb.getContext('2d').drawImage(img,0,0,thumb.width,thumb.height)
+       item.firstChild.replaceChildren(thumb)
+     }catch{if(!abort.signal.aborted)item.firstChild.textContent='点按查看原页'}
+     finally{active--;pump()}
+   }
+   function pump(){
+     while(active<2&&queue.size&&!abort.signal.aborted){
+       const item=queue.values().next().value
+       queue.delete(item);item.dataset.started='1';fill(item)
+     }
+   }
+   const lazy=new IntersectionObserver(entries=>{
+     for(const {target,isIntersecting} of entries){
+       if(isIntersecting&&!target.dataset.started)queue.add(target)
+       else queue.delete(target)
+     }
+     pump()
+   },{root:grid})
+   rows.forEach((r,i)=>{
+     const item=node('button'),preview=node('div',r.text?.replace(/\s+/g,' ').slice(0,56)||'课件预览')
+     item.append(preview,node('span',r.label))
+     item.setAttribute('aria-label',r.label)
+     if(i===current)item.setAttribute('aria-current','page')
+     if(r.star)item.classList.add('bookmarked')
+     item.dataset.index=i
+     item.onclick=()=>{modal.close();go(i)}
+     grid.append(item);lazy.observe(item)
+   })
+   if(!rows.length)grid.append(node('p','当前没有匹配的页面。'))
+   modal.onclose=()=>{abort.abort();lazy.disconnect();for(const u of urls)URL.revokeObjectURL(u);modal.remove()}
+   modal.showModal()
+   const selected=grid.querySelector('[aria-current]')
+   if(selected)grid.scrollTop=selected.offsetTop-grid.clientHeight/2
+   close.focus({preventScroll:true})
+ }
+ function targets(links){
+   if(links.length<=3)return links
+   const pick=links.length>=10?[links.at(-3),links.at(-1)]:links.slice(0,2)
+   const fold=node('details','','ws-fold'),label=node('summary','另 '+(links.length-2)+' 页')
+   fold.append(label,...links.filter(l=>!pick.includes(l)))
+   return [...pick,fold]
+ }
+ window.WSRead={viewport,gallery,targets,node}
+})()
+;
 'use strict'
-window.createReading=async function(course,key,pass,getListing){
+window.createReading=async function(course,key,pass,getListing,subject,firePath){
  const $=selector=>document.querySelector(selector), reader=$('#reader')
  let ci,chapter,index,selected='',returnTo
  const toast=message=>alert(message)
@@ -28,7 +201,7 @@ const salt=bytes('bXxqhdzuGnrLAK1nd8DU0A==')
 async function asset(id,controller=new AbortController(),priority='auto'){
   const timer=setTimeout(()=>controller.abort(),25000)
   try{
-    const response=await fetch('../95ccc9493105/'+id+'.bin'+(id==='course'||id==='outline'?'?v=83838c40f5e2f884':''),{priority,signal:controller.signal,credentials:'omit',redirect:'error'})
+    const response=await fetch('../'+(subject?firePath:'95ccc9493105/')+id+'.bin'+(id==='course'||id==='outline'?'?v=83838c40f5e2f884':''),{priority,signal:controller.signal,credentials:'omit',redirect:'error'})
     if(!response.ok)throw new Error('network')
     return new Uint8Array(await response.arrayBuffer())
   }finally{clearTimeout(timer)}
@@ -241,7 +414,7 @@ async function restore(profile,code){
    shapeButton.disabled=!ready
    shapeButton.setAttribute('aria-pressed',String(snap))
    note.classList.toggle('ws-ink-error',!!issue)
-   const hint=mode==='browse'?'本机笔迹':snap&&mode!=='erase'?'一笔成型':'再点调粗细'
+   const hint=mode==='browse'?(window.studyCloud?.synced(storageKey)?'个人同步':'本机笔迹'):snap&&mode!=='erase'?'一笔成型':'再点调粗细'
    note.textContent=issue || (!ready?(img.complete?'图片不可用，暂时无法标注':'等待图片加载…'):
     hint+(!frame.closest('.slide-stage')?'':mode==='browse'?' · 左右滑翻页':' · 双指翻页'))
   }
@@ -465,39 +638,26 @@ async function restore(profile,code){
 })()
 // Offsets refer to the original text. No slide text or answer is embedded here.
 const slideEvidence={"0-13-1":[44,61,256],"0-14-1":[35,63,352],"0-15-1":[96,120,402],"0-16-1":[50,75,297],"0-17-1":[21,42,301],"0-18-1":[32,45,406],"0-19-2":[71,91,384],"0-20-2":[135,153,502],"0-11-2":[51,69,258],"0-22-3":[26,45,262],"0-23-4":[27,39,234],"0-24-4":[27,36,214],"0-25-4":[27,43,224],"0-26-4":[27,43,234],"0-27-4":[27,36,246],"0-28-4":[27,36,234],"0-29-4":[27,33,230],"0-30-4":[27,38,230],"0-31-4":[27,36,235],"1-5-1":[50,72,238],"1-9-1":[37,58,238],"1-12-2":[62,76,405],"1-13-2":[97,111,390],"1-14-2":[35,55,394],"1-14-3":[88,108,706],"1-11-3":[47,65,263],"1-5-3":[103,125,372],"1-9-3":[89,111,372],"1-15-4":[33,49,257],"1-16-5":[20,36,257],"1-17-6":[82,107,540],"1-18-6":[76,107,361],"1-19-6":[53,60,569],"1-20-6":[21,30,244],"1-28-7":[19,38,341],"1-29-7":[142,161,347],"1-30-7":[132,162,349],"1-26-7":[116,129,460],"1-27-7":[141,167,693],"1-48-8":[35,59,314],"1-50-8":[30,43,304],"1-49-8":[178,194,329],"1-34-9":[162,177,777],"1-35-9":[26,41,310],"1-66-10":[55,81,305],"1-67-10":[26,36,322],"1-68-10":[36,60,385],"2-5-1":[32,52,240],"2-6-1":[97,120,464],"2-24-2":[98,115,373],"2-25-2":[93,104,231],"2-27-2":[194,205,659],"2-30-2":[118,142,438],"2-31-2":[198,225,660],"2-34-3":[100,122,378],"2-35-3":[51,72,874],"2-36-4":[108,116,413],"2-37-4":[59,85,295],"2-38-4":[35,43,300],"2-39-4":[78,97,281],"2-40-4":[103,123,259],"2-47-5":[108,120,244],"2-48-5":[83,93,225],"2-54-6":[44,66,257],"2-55-6":[23,34,320],"2-56-6":[23,31,320],"2-57-6":[36,44,297],"2-59-7":[26,47,223],"2-60-7":[37,54,348],"2-63-8":[126,144,348],"2-64-8":[49,73,767],"2-65-8":[49,62,709],"2-76-9":[215,232,600],"2-77-9":[85,99,383],"2-86-10":[56,69,448],"2-88-10":[84,120,756],"3-10-1":[25,44,297],"3-17-2":[103,128,506],"3-18-2":[34,58,307],"3-30-3":[149,172,477],"3-31-3":[49,61,392],"3-32-3":[205,215,934],"3-33-3":[64,80,369],"3-34-3":[64,80,406],"3-35-3":[64,80,406],"3-36-3":[342,355,288],"3-39-4":[284,303,489],"3-40-4":[177,191,301],"3-45-4":[123,138,280],"3-46-4":[38,53,322],"3-48-5":[14,23,173],"3-45-5":[52,70,451],"3-46-5":[54,65,748],"3-73-6":[118,140,487],"3-74-6":[127,151,721],"3-75-6":[163,173,692],"3-61-7":[94,101,264],"3-62-7":[51,58,264],"3-63-7":[51,58,264],"3-64-7":[199,210,410],"3-65-7":[51,58,264],"3-66-7":[77,106,840],"3-67-7":[95,112,328],"3-68-7":[51,58,264],"3-69-7":[61,78,338],"3-70-7":[36,48,264],"3-71-7":[45,65,380],"3-25-8":[206,224,607],"3-26-8":[51,62,331],"3-27-8":[26,36,281],"3-37-9":[245,258,347],"3-38-9":[124,145,359],"3-49-10":[188,211,601],"3-50-10":[234,246,759],"3-75-11":[186,206,436],"3-76-11":[336,343,836],"4-3-1":[134,160,708],"4-4-2":[99,126,325],"4-5-2":[138,152,510],"4-6-2":[32,47,288],"4-7-2":[32,50,288],"4-8-3":[42,70,281],"4-9-3":[93,117,364],"4-10-3":[30,38,267],"4-11-3":[30,38,283],"4-12-3":[30,49,288],"4-13-3":[30,40,288],"4-14-3":[30,40,293],"4-16-4":[49,78,314],"4-17-4":[40,61,307],"4-18-4":[40,60,323],"4-19-5":[0,11,961],"4-20-5":[183,197,395],"4-21-5":[33,52,293],"4-22-6":[30,54,308],"4-23-6":[59,79,319],"4-24-6":[30,52,319],"4-25-6":[44,72,304],"4-26-6":[134,147,527],"4-27-6":[36,48,358],"4-28-7":[34,65,327],"4-20-7":[303,317,741],"4-47-8":[97,115,374],"4-48-8":[67,90,305],"4-49-8":[149,165,509],"4-64-9":[371,393,861],"4-65-9":[151,167,636],"4-55-9":[60,77,373],"4-47-9":[121,139,441],"4-61-9":[264,281,673],"4-62-9":[21,42,147],"4-63-9":[28,50,226],"4-49-9":[179,189,592],"4-50-9":[248,257,590],"4-54-9":[209,220,599],"5-3-1":[65,88,297],"5-4-1":[215,232,680],"5-5-2":[21,29,225],"5-6-2":[22,34,225],"5-7-2":[39,46,280],"5-8-2":[39,46,280],"5-9-2":[22,29,218],"5-10-3":[106,121,327],"5-11-3":[108,125,480],"5-12-3":[123,132,452],"5-59-4":[110,130,583],"5-60-4":[93,105,376],"5-65-5":[29,38,223],"5-64-5":[213,229,747],"5-66-5":[68,82,538],"5-67-5":[133,145,716],"5-69-5":[87,109,466],"6-9-1":[86,110,283],"6-10-1":[204,225,649],"6-11-1":[19,42,230],"6-12-1":[182,204,595],"6-13-1":[51,70,293],"6-19-2":[23,30,513],"6-18-2":[86,106,426],"6-16-2":[175,194,225],"6-17-2":[120,142,590],"6-22-2":[64,79,260],"6-23-2":[128,145,683],"6-24-2":[143,164,618],"6-41-3":[135,150,594],"6-37-3":[83,105,426],"6-35-3":[91,113,593],"6-36-3":[123,139,591],"6-39-3":[71,87,211],"6-40-3":[147,165,681],"6-42-3":[189,203,596],"7-3-1":[102,124,301],"7-5-1":[36,55,250],"7-7-2":[83,102,381],"7-8-2":null,"7-9-2":[194,205,591],"7-10-2":[245,272,311],"7-11-2":[113,122,543],"7-12-2":[48,57,673],"7-13-2":null,"7-14-2":[84,113,408],"7-15-2":null,"7-16-2":[28,52,254],"7-23-3":[35,60,291],"7-24-3":[35,55,275],"7-25-3":[46,64,269],"7-26-3":[35,62,291],"7-44-4":[69,94,306],"7-43-4":[84,110,377],"7-49-4":[153,178,279],"7-32-5":[189,202,426],"7-33-5":[145,165,616],"7-34-5":[159,184,569],"7-35-5":[340,374,897],"7-36-5":null,"7-37-5":[388,402,804]}
-function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
+function readingMode({section,bar,ink,stage,original,step,cancel,onExit,menu,favorite}){
   const full=()=>section.classList.contains('is-full')
   const header=el('div','','reading-head'), links=el('div','','answer-links')
   const toggle=button('全屏阅读',()=>full()?exit():enter(),'read-toggle')
-  const zoom=button('放大',()=>scale(!large),'read-scale')
+  const zoom=button('放大',null,'read-scale')
   const title=el('strong',chapter.title)
-  header.append(title,links,zoom,toggle)
+  header.append(title,links,menu,favorite,zoom,toggle)
   section.insertBefore(header,bar)
   const viewport=el('div','','slide-viewport'), pins=el('div','','slide-pins')
   stage.before(viewport)
   viewport.append(stage)
   stage.append(pins)
   const detail=el('dialog','','slide-answer')
-  detail.onclose=()=>detail.remove()
-  let large=false, wasNative=false, prior
+  detail.onclose=()=>{if(!detail.open){detail.remove();section.classList.remove('ws-side')}}
+  let wasNative=false, prior
   const controller=new AbortController()
   const on=(node,event,fn)=>node.addEventListener(event,fn,{capture:true,signal:controller.signal})
-  function fit(){
-    if(!full())return
-    const width=Math.min(viewport.clientWidth,viewport.clientHeight*1500/1061)
-    const pixels=Math.floor(width*(large?(width<600?2.25:1.55):1))
-    stage.style.width=pixels+'px'
-    stage.style.setProperty('--flag-offset',Math.max(-23,Math.min(0,(pixels-viewport.clientWidth)/2))+'px')
-  }
-  const size=new ResizeObserver(fit)
-  size.observe(viewport)
-  function scale(value){
-    large=value
-    viewport.classList.toggle('enlarged',large)
-    zoom.textContent=large?'适应屏幕':'放大'
-    fit()
-    viewport.scrollTo(0,0)
-  }
+  const viewer=WSRead.viewport({root:section,box:viewport,stage,full,button:zoom,step,cancel,
+    tap:()=>section.classList.toggle('ws-quiet')})
+  const fit=viewer.fit
   function enter(){
     prior=document.activeElement
     section.classList.add('is-full')
@@ -517,7 +677,8 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
     section.classList.remove('is-full')
     document.documentElement.classList.remove('reading-full')
     stage.style.width=''
-    scale(false)
+    section.classList.remove('ws-quiet','ws-side')
+    viewer.reset()
     toggle.textContent='全屏阅读'
     prior?.focus({preventScroll:true})
     onExit?.()
@@ -530,6 +691,9 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
   })
   on(document,'keydown',e=>{
     if(!full()||section.querySelector('dialog[open],.ink-settings:not([hidden])'))return
+    if(e.key===' '&&!e.target.closest('input,button,textarea')){
+      e.preventDefault();section.classList.toggle('ws-quiet');return
+    }
     if(e.key==='Escape'){e.preventDefault();exit()}
     else if(!section.contains(e.target)&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)
   })
@@ -543,7 +707,10 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
     detail.replaceChildren(top,body)
     detail.setAttribute('aria-label',label)
     section.append(detail)
-    detail.showModal()
+    if(full()&&innerWidth>=970&&innerHeight>=580){
+      section.classList.add('ws-side')
+      detail.show()
+    }else detail.showModal()
   }
   function render(p){
     detail.close()
@@ -553,7 +720,7 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
     const matches=[]
     for(const q of chapter.questions){
       const key=ci+'-'+p.number+'-'+q.number
-      const revised=p.revised||q.revised
+      const revised=subject||p.revised||q.revised
       if(revised?!q.pages.includes(p.number):!Object.hasOwn(slideEvidence,key))continue
       const pos=revised?null:slideEvidence[key],label='第 '+q.number+' 题'+(pos?'答案':'相关')
       const open=()=>showAnswer(p,q,pos,label)
@@ -582,53 +749,9 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit}){
     }
     original.append(p.text.slice(end))
   }
-  // Single-finger swipes browse. In ink mode the second finger cancels the draft
-  // before it can be saved. Both fingers must travel in the same direction.
-  const fingers=new Map()
-  let count=0, suppress=0, writing=false
-  // A horizontal swipe should not start inertial scrolling. Chrome may then
-  // consume the next toolbar tap to stop that scroll instead of selecting a pen.
-  viewport.addEventListener('touchmove',e=>{
-    if(!e.cancelable||large&&!writing)return
-    const first=fingers.values().next().value
-    if(writing || first&&Math.abs(first.dx)>Math.abs(first.dy))e.preventDefault()
-  },{passive:false,signal:controller.signal})
-  on(viewport,'pointerdown',e=>{
-    if(e.pointerType!=='touch'||e.target.closest('.answer-pin,.slide-message'))return
-    if(!fingers.size){
-      count=0
-      writing=!!stage.querySelector('.ws-ink-pad.is-active')
-    }
-    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,dx:0,dy:0})
-    count++
-    if(count>1){
-      cancel()
-      e.stopPropagation()
-    }
-  })
-  function move(e){
-    const f=fingers.get(e.pointerId)
-    if(f){f.dx=e.clientX-f.x;f.dy=e.clientY-f.y}
-  }
-  on(viewport,'pointermove',move)
-  on(viewport,'pointercancel',()=>{fingers.clear();suppress=performance.now()+350})
-  on(viewport,'pointerup',e=>{
-    if(!fingers.has(e.pointerId))return
-    move(e)
-    const all=[...fingers.values()]
-    fingers.delete(e.pointerId)
-    if(count>1||Math.abs(all[0].dx)>12)suppress=performance.now()+350
-    if(count!==(writing?2:1)||all.length!==count||large&&!writing)return
-    const dx=all[0].dx
-    if(!all.every(f=>f.dx*dx>0&&Math.abs(f.dx)>Math.max(38,Math.abs(f.dy)*1.6)))return
-    step(dx<0?1:-1)
-  })
-  on(viewport,'click',e=>{
-    if(performance.now()<suppress&&e.target.closest('.picture')){e.preventDefault();e.stopPropagation()}
-  })
-  return {enter,render,full,zoom:()=>scale(!large),destroy(){
+  return {enter,render,full,fit,zoom:viewer.toggle,destroy(){
     controller.abort()
-    size.disconnect()
+    viewer.destroy()
     exit()
   }}
 }
@@ -739,7 +862,31 @@ function lesson(onExit=null){
   stage.append(link,note)
   section.append(bar,ink,stage)
   if(!onExit)section.append(enlarge,privacy,tools,hint,original)
-  const focus=readingMode({section,bar,ink,stage,original,step:delta=>turn(target+delta),cancel:()=>inkLayer?.cancelStroke(),onExit})
+  const markKey=n=>storageKey('ws:page:'+ci+':'+n)
+  const starred=n=>store.get(markKey(n))==='true'
+  const inked=n=>{const s=store.get('wenshu.ink.v1:'+storageKey('slides:'+ci+':'+n));return s&&s!=='[]'}
+  const favorite=button('',()=>{
+    store.put(markKey(pages[index].number),String(!starred(pages[index].number)))
+    updateStar()
+  },'ws-star')
+  function updateStar(){
+    const on=starred(pages[index].number)
+    favorite.textContent=on?'★ 已收藏':'☆ 收藏'
+    favorite.setAttribute('aria-pressed',String(on))
+  }
+  addEventListener('wenshu-refresh',updateStar)
+  function gallery(){
+    WSRead.gallery({root:section,rows:pages.map(p=>({
+       label:'第 '+p.number+' 页'+(inked(p.number)?' · 有笔迹':''),text:p.text,star:starred(p.number)})),
+       current:index,go:turn,load:async(i,signal)=>{
+         const id=pages[i].image
+         if(!id)return
+         const bytes=onExit?await unlock(courseKey,id,await asset(id,{signal},'low')):await shelf.slide(id,{signal},'low')
+         return new Blob([bytes],{type:'image/webp'})
+       }})
+  }
+  const menu=button('缩略图',gallery,'ws-grid-open')
+  const focus=readingMode({section,bar,ink,stage,original,menu,favorite,step:delta=>turn(target+delta),cancel:()=>inkLayer?.cancelStroke(),onExit})
   ink.hidden=link.hidden=enlarge.hidden=privacy.hidden=true
   reader.append(section)
   function showText(i){
@@ -752,6 +899,7 @@ function lesson(onExit=null){
     heading.textContent=p.revised?'课件修订文字（原图不变）':'课件原文'
     original.textContent=p.text||''
     focus.render(p)
+    updateStar()
     hint.textContent=p.text?'选中文字可以查找关联题目和课件。':'本页无提取文字，请查看原图。'
   }
   function controls(i){
@@ -803,6 +951,7 @@ function lesson(onExit=null){
     }
     if(store.get('slide-position:'+ci)!==String(p.number))store.put('slide-position:'+ci,String(p.number))
     buffer.warm(i,direction)
+    focus.fit()
   }
   section.onkeydown=e=>{
     if(e.target.closest('dialog,input, textarea, [contenteditable]')||e.defaultPrevented)return
@@ -811,6 +960,7 @@ function lesson(onExit=null){
   }
   leaveLesson=()=>{
     leaveLesson=null
+    removeEventListener('wenshu-refresh',updateStar)
     focus.destroy()
     serial++
     clearTimeout(timer)
@@ -823,7 +973,7 @@ function lesson(onExit=null){
 }
 
  courseKey=key
- await restore('',pass)
+ await restore(subject?'fire':'',pass)
  pass=''
  return n=>{
    if(leaveLesson)return
@@ -968,6 +1118,11 @@ function lesson(onExit=null){
    const limits=text.match(/下限\s*([a-z][₀-₉])、上限\s*([a-z][₀-₉])/)
    for(let i=0;i<lines.length;){
      const line=lines[i++]
+     if(/^教材第[\d、–]+页　/.test(line)){
+       box.append(span('source',line))
+       if(i<lines.length)box.append('\n')
+       continue
+     }
      if(tableLine(line)&&tableLine(lines[i])){
        const table=el('table'),head=table.createTHead(),body=table.createTBody()
        table.className='wm-table'

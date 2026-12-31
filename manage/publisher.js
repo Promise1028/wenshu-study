@@ -20,10 +20,12 @@ window.Publisher=(()=>{
     const material=await crypto.subtle.importKey('raw',enc.encode(code.trim()),'PBKDF2',false,['deriveKey'])
     const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:lib.from64('bXxqhdzuGnrLAK1nd8DU0A=='),iterations:600000},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
     const base=await lib.get('95ccc9493105/course.bin?v=83838c40f5e2f884')
-    let course,chapters
+    const pack={"path":"9e18f2b66ab0/","names":"bMF3b23czwbDg3I8GZeIf40rW7mwv1UsqrPQxLlILVmSMXa4h6usmFcgXwtK9XHsO9Huw2P8zBQ1qmclJALwqcA=","new":{"id":"68ca0cf2b2dc0027bb179b398f520c9b","sha":"RSSGCNeWuhuBHKDKTcpgFCw4P8XhwVkhWYtn/Eq4TPs="},"brief":{"id":"8fa6115998532dd7135f49b3c192aaa8","sha":"nXR5gGWJzF6eBJNSsC4lUiXclHxnG04ZYyuh/D3eJck="}}, books=[{},{}], readers=[]
+    let course,chapters,root,active=0,names
+    const read=async (id,bytes)=>JSON.parse(new TextDecoder().decode(await lib.open(key,id,bytes)))
     try{
-      course=JSON.parse(new TextDecoder().decode(await lib.open(key,'course',base)))
-      chapters=course.chapters.map(c=>({title:c.title,pages:c.pages.length,questions:c.questions.length}))
+      books[0]=await read('course',base)
+      names=await read('subject-names',lib.from64(pack.names))
     }catch{throw Error('课程口令错误，请核对。')}
     async function api(path,method='GET',data){
       const controller=new AbortController()
@@ -60,9 +62,27 @@ window.Publisher=(()=>{
       }catch{throw Error('加密资料目录不完整或无法解锁，请稍后刷新。')}
       head=commit.sha
       tree=commit.commit.tree.sha
-      session.catalog=catalog
-      chapters.forEach((c,i)=>{c.questions=(catalog.changes?.[i+':questions']||course.chapters[i].questions).length})
-      return catalog
+      root=catalog
+      return setListing()
+    }
+    function setListing(){
+      const listing=active?{files:[],hidden:{},...root.fire,rev:root.rev}:root
+      session.catalog=listing
+      chapters=session.chapters=course.chapters.map((c,i)=>({title:c.title,pages:c.pages.length,
+        questions:(listing.changes?.[i+':questions']||c.questions).length}))
+      return listing
+    }
+    async function select(which){
+      if(which===1&&!books[1].chapters){
+        const id=pack.new.id
+        const data=await read(id,await lib.get(pack.path+id+'.bin'))
+        if(data.name!==names[1]||!data.chapters?.length)throw Error('课程数据与目录不符。')
+        Object.assign(books[1],data)
+      }
+      active=session.active=which
+      course=books[which]
+      session.openSlides=readers[which]
+      if(root)return setListing()
     }
     async function blob(id,bytes){
       const iv=crypto.getRandomValues(new Uint8Array(12))
@@ -75,7 +95,7 @@ window.Publisher=(()=>{
     }
     async function publish(change,progress=()=>{}){
       const baseHead=head,baseTree=tree
-      const c=JSON.parse(JSON.stringify(session.catalog))
+      const full=JSON.parse(JSON.stringify(root)), c=active?(full.fire??={files:[],hidden:{}}):full
       const changes=[]
       const set=(path,sha)=>changes.push({path,mode:'100644',type:'blob',sha})
       const {chapter,kind,file,id}=change
@@ -103,20 +123,24 @@ window.Publisher=(()=>{
         if(change.hidden)c.hidden[prop]=true
         else delete c.hidden[prop]
       }else throw Error('无法识别所选操作。')
-      c.rev++
+      full.rev++
       progress('正在提交加密目录…')
-      set('catalog.bin',await blob('catalog',enc.encode(JSON.stringify(c))))
+      set('catalog.bin',await blob('catalog',enc.encode(JSON.stringify(full))))
       const next=await api(repo+'/git/trees','POST',{base_tree:baseTree,tree:changes})
       const commit=await api(repo+'/git/commits','POST',{message:'Update encrypted study materials',tree:next.sha,parents:[baseHead]})
       await api(repo+'/git/refs/heads/main','PATCH',{sha:commit.sha,force:false})
       head=commit.sha
       tree=next.sha
-      session.catalog=c
-      return c
+      root=full
+      return setListing()
     }
-    const session={chapters,refresh,publish,isLive:async()=> (await lib.readCatalog(key)).rev>=session.catalog.rev}
+    const session={names,select,refresh,publish,isLive:async()=> (await lib.readCatalog(key)).rev>=root.rev}
+    await select(0)
     await refresh()
-    if(window.createReading)session.openSlides=await window.createReading(course,key,code.trim(),()=>session.catalog)
+    if(window.createReading){
+      for(const [i,book] of books.entries())readers[i]=await window.createReading(book,key,code.trim(),()=>session.catalog,i,pack.path)
+      session.openSlides=readers[0]
+    }
     code=''
     return session
   }

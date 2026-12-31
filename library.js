@@ -30,9 +30,10 @@ window.WenLibrary=(()=>{
     const version=automatic?Math.floor(Date.now()/30000):Date.now()
     const raw=data||await get('catalog.bin?v='+version,{cache:automatic?'default':'no-store'})
     const c=JSON.parse(dec.decode(await open(key,'catalog',raw)))
-    if(!Number.isSafeInteger(c.rev)||c.rev<1||!Array.isArray(c.files)||!c.hidden||
-       c.files.some(f=>!/^[0-9a-f]{32}$/.test(f.id)||!Number.isInteger(f.chapter)||f.chapter<0||f.chapter>=8||
-       !['image/jpeg','image/png','image/webp','application/pdf',pptx].includes(f.type)))throw Error('目录版本异常。')
+    const valid=(book,total)=>book&&Array.isArray(book.files)&&book.hidden&&book.files.every(f=>
+      /^[0-9a-f]{32}$/.test(f.id)&&Number.isInteger(f.chapter)&&f.chapter>=0&&f.chapter<total&&
+      ['image/jpeg','image/png','image/webp','application/pdf',pptx].includes(f.type))
+    if(!Number.isSafeInteger(c.rev)||c.rev<1||!valid(c,8)||c.fire&&!valid(c.fire,10))throw Error('目录版本异常。')
     return c
   }
   function revisedCourse(base,listing){
@@ -44,7 +45,14 @@ window.WenLibrary=(()=>{
         ?{...p,text:texts[p.number],revised:true}:p):ch.pages
       const questions=tasks?tasks.map(q=>{
         const original=ch.questions.find(item=>item.number===q.number)
-        return original?.text===q.text?q:{...q,revised:true}
+        if(original?.text!==q.text)return {...q,revised:true}
+        const merged={...original,...q}
+        if(original.answer!==q.answer){
+          delete merged.answer_figure_id
+          if(!q.exercises)delete merged.exercises
+          merged.revised=true
+        }
+        return merged
       }):ch.questions
       return {...ch,pages,questions}
     })}
