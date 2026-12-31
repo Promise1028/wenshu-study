@@ -33,7 +33,7 @@ window.WenLibrary=(()=>{
     const valid=(book,total)=>book&&Array.isArray(book.files)&&book.hidden&&book.files.every(f=>
       /^[0-9a-f]{32}$/.test(f.id)&&Number.isInteger(f.chapter)&&f.chapter>=0&&f.chapter<total&&
       ['image/jpeg','image/png','image/webp','application/pdf',pptx].includes(f.type))
-    if(!Number.isSafeInteger(c.rev)||c.rev<1||!valid(c,8)||c.fire&&!valid(c.fire,10))throw Error('目录版本异常。')
+    if(!Number.isSafeInteger(c.rev)||c.rev<1||!valid(c,8)||c.fire&&!valid(c.fire,10)||c.chem&&!valid(c.chem,8))throw Error('目录版本异常。')
     return c
   }
   function revisedCourse(base,listing){

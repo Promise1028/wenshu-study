@@ -146,6 +146,15 @@
       const count = current[kind]
       const state = $('#'+kind+'-state')
       const button = $('[data-kind='+kind+']')
+      if(kind==='questions'){
+        state.previousElementSibling.textContent=current.practice?'课件自测题':'作业'
+        if(current.practice){
+          state.textContent=current.practice+' 题 · '+(catalog.hidden[index+':pages']?'随课件下架':'随课件共享')
+          state.classList.toggle('off',!!catalog.hidden[index+':pages'])
+          button.hidden=true
+          continue
+        }
+      }
       state.textContent = count ? count+(kind==='pages'?' 页':' 题')+' · '+(hidden?'已下架':'可见') : '本章暂无'+kinds[kind]
       state.classList.toggle('off',hidden)
       button.hidden = !count

@@ -973,7 +973,7 @@ function lesson(onExit=null){
 }
 
  courseKey=key
- await restore(subject?'fire':'',pass)
+ await restore(['','fire','chem'][subject],pass)
  pass=''
  return n=>{
    if(leaveLesson)return

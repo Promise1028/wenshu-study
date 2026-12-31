@@ -20,7 +20,7 @@ window.Publisher=(()=>{
     const material=await crypto.subtle.importKey('raw',enc.encode(code.trim()),'PBKDF2',false,['deriveKey'])
     const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:lib.from64('bXxqhdzuGnrLAK1nd8DU0A=='),iterations:600000},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
     const base=await lib.get('95ccc9493105/course.bin?v=83838c40f5e2f884')
-    const pack={"path":"9e18f2b66ab0/","names":"bMF3b23czwbDg3I8GZeIf40rW7mwv1UsqrPQxLlILVmSMXa4h6usmFcgXwtK9XHsO9Huw2P8zBQ1qmclJALwqcA=","new":{"id":"68ca0cf2b2dc0027bb179b398f520c9b","sha":"RSSGCNeWuhuBHKDKTcpgFCw4P8XhwVkhWYtn/Eq4TPs="},"brief":{"id":"8fa6115998532dd7135f49b3c192aaa8","sha":"nXR5gGWJzF6eBJNSsC4lUiXclHxnG04ZYyuh/D3eJck="}}, books=[{},{}], readers=[]
+    const pack={"path":"9e18f2b66ab0/","names":"FBlb/nWW6HMsraIr/m4AWWCtqhfzw8SwlZO05puQ7a5XZZMkcE82kK3DTEPpJHZcW93f8YUcpYqtdsZ51lUD+Yy19FvKIuCv0FKWNm6QaGo=","new":{"id":"68ca0cf2b2dc0027bb179b398f520c9b","sha":"RSSGCNeWuhuBHKDKTcpgFCw4P8XhwVkhWYtn/Eq4TPs="},"brief":{"id":"8fa6115998532dd7135f49b3c192aaa8","sha":"nXR5gGWJzF6eBJNSsC4lUiXclHxnG04ZYyuh/D3eJck="},"chem":{"path":"be8d78c5d1eb/","new":{"id":"d902a9d51bef4146561197946371837a","sha":"7OR+6w1oIUaFnmld0PEI25JKCtLyHPOGjG8z87lSI3o="},"brief":{"id":"77b19846fa010eec15a30ec6c8c4b146","sha":"XoFRsmCEkfGsNjq9VruwLu6hXkhjgRPl5Udibe5vtXE="}}}, books=[{},{},{}], readers=[], scopes=['safety','fire','chem']
     let course,chapters,root,active=0,names
     const read=async (id,bytes)=>JSON.parse(new TextDecoder().decode(await lib.open(key,id,bytes)))
     try{
@@ -66,18 +66,20 @@ window.Publisher=(()=>{
       return setListing()
     }
     function setListing(){
-      const listing=active?{files:[],hidden:{},...root.fire,rev:root.rev}:root
+      const listing=active?{files:[],hidden:{},...root[scopes[active]],rev:root.rev}:root
       session.catalog=listing
       chapters=session.chapters=course.chapters.map((c,i)=>({title:c.title,pages:c.pages.length,
+        practice:active===2?c.pages.reduce((n,p)=>n+(p.exercises?.length||0),0):0,
         questions:(listing.changes?.[i+':questions']||c.questions).length}))
       return listing
     }
     async function select(which){
-      if(which===1&&!books[1].chapters){
-        const id=pack.new.id
-        const data=await read(id,await lib.get(pack.path+id+'.bin'))
-        if(data.name!==names[1]||!data.chapters?.length)throw Error('课程数据与目录不符。')
-        Object.assign(books[1],data)
+      if(which&&!books[which].chapters){
+        const dataPack=which===2?pack.chem:pack
+        const id=dataPack.new.id
+        const data=await read(id,await lib.get(dataPack.path+id+'.bin'))
+        if(data.name!==names[which]||!data.chapters?.length)throw Error('课程数据与目录不符。')
+        Object.assign(books[which],data)
       }
       active=session.active=which
       course=books[which]
@@ -95,7 +97,7 @@ window.Publisher=(()=>{
     }
     async function publish(change,progress=()=>{}){
       const baseHead=head,baseTree=tree
-      const full=JSON.parse(JSON.stringify(root)), c=active?(full.fire??={files:[],hidden:{}}):full
+      const full=JSON.parse(JSON.stringify(root)), c=active?(full[scopes[active]]??={files:[],hidden:{}}):full
       const changes=[]
       const set=(path,sha)=>changes.push({path,mode:'100644',type:'blob',sha})
       const {chapter,kind,file,id}=change
@@ -138,7 +140,7 @@ window.Publisher=(()=>{
     await select(0)
     await refresh()
     if(window.createReading){
-      for(const [i,book] of books.entries())readers[i]=await window.createReading(book,key,code.trim(),()=>session.catalog,i,pack.path)
+      for(const [i,book] of books.entries())readers[i]=await window.createReading(book,key,code.trim(),()=>session.catalog,i,i===2?pack.chem.path:pack.path)
       session.openSlides=readers[0]
     }
     code=''
