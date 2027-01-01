@@ -64,10 +64,18 @@
      const dx=p.x-e.clientX,dy=p.y-e.clientY
      p.x=e.clientX;p.y=e.clientY
      if(start&&fingers.size===2){
-       const pair=[...fingers.values()],d=distance(pair)
-       if(!start.zoom&&Math.abs(d-start.d)<11)return
-       start.zoom=true
-       if(full())resize(start.scale*d/start.d,{...start,x:(pair[0].x+pair[1].x)/2,y:(pair[0].y+pair[1].y)/2})
+       // Touch points arrive separately. Compare the pair once per frame so a fast
+       // two-finger swipe cannot appear to pinch between the two pointer events.
+       const pinch=start
+       if(pinch.frame)return
+       pinch.frame=requestAnimationFrame(()=>{
+         pinch.frame=0
+         if(start!==pinch||fingers.size!==2||skip||controller.signal.aborted)return
+         const pair=[...fingers.values()],d=distance(pair)
+         if(!pinch.zoom&&Math.abs(d-pinch.d)<11)return
+         pinch.zoom=true
+         if(full())resize(pinch.scale*d/pinch.d,{...pinch,x:(pair[0].x+pair[1].x)/2,y:(pair[0].y+pair[1].y)/2})
+       })
      }else if(scale>1&&!writing&&fingers.size===1){
        box.scrollBy(dx,dy)
      }
@@ -757,14 +765,15 @@ function readingMode({section,bar,ink,stage,original,step,cancel,onExit,menu,fav
 }
 
 // Each lesson holds only the visible slide and a small window of decoded neighbours.
+function readAhead(){
+  const net=navigator.connection
+  if(document.hidden||net?.saveData||['slow-2g','2g'].includes(net?.effectiveType))return 0
+  if((navigator.deviceMemory||4)<=2||(net?.downlink>0&&net.downlink<1.2))return 1
+  return net?.effectiveType==='3g'?2:3
+}
 function slideBuffer(pages){
   const cache=new Map()
-  let ahead=1, previous, lastStep=0, lastTime=0, generation=0
-  function budget(){
-    const net=navigator.connection
-    if(document.hidden||net?.saveData||['slow-2g','2g'].includes(net?.effectiveType))return 0
-    return (navigator.deviceMemory||4)<=2||net?.effectiveType==='3g'||(net?.downlink>0&&net.downlink<1)?1:2
-  }
+  let ahead=1,lastPaint=0
   function drop(i){
     const entry=cache.get(i)
     if(!entry)return
@@ -786,7 +795,6 @@ function slideBuffer(pages){
       const image=new Image()
       image.src=entry.url
       await image.decode()
-      entry.decoded=true
       return image
     })().catch(error=>{
       if(cache.get(i)===entry)drop(i)
@@ -795,27 +803,35 @@ function slideBuffer(pages){
     return entry.ready
   }
   function trim(target,direction,visible){
-    generation++
-    const needsFetch=!cache.has(target)
-    for(const [i,entry] of cache){
+    for(const i of cache.keys()){
       const distance=(i-target)*direction
-      if(i!==visible&&(distance < -1||distance>ahead||needsFetch&&!entry.decoded))drop(i)
+      if(i!==visible&&(distance < -1||distance>ahead))drop(i)
     }
   }
-  async function warm(i,direction){
-    // Only two consecutive quick, adjacent turns justify a second neighbour.
-    const now=performance.now()
-    const step=i-previous===direction&&now-lastTime<=1800?direction:0
-    ahead=Math.min(budget(),step&&step===lastStep?2:1)
-    previous=i;lastStep=step;lastTime=now
-    trim(i,direction,i)
-    const ticket=generation
+  function fill(i,direction){
+    // Start neighbours together. A slow page must not hold up the rest of the window.
     for(let n=1;n<=ahead;n++){
-      if(ticket!==generation||n>budget())return
-      try{await get(i+direction*n,true)}catch{return}
+      const next=i+direction*n
+      if(pages[next]&&!cache.has(next))get(next,true).catch(()=>{})
     }
   }
-  return {get,trim,warm,clear(){generation++;for(const i of cache.keys())drop(i)}}
+  function start(i,direction,visible){
+    const limit=readAhead()
+    const quick=visible>=0&&i===visible+direction&&performance.now()-lastPaint<1400
+    ahead=Math.min(limit,quick?3:2)
+    trim(i,direction,visible)
+    const buffered=cache.has(i)
+    const current=get(i)
+    if(limit===3||buffered)fill(i,direction)
+    return current
+  }
+  function warm(i,direction){
+    lastPaint=performance.now()
+    ahead=Math.min(ahead,readAhead())
+    trim(i,direction,i)
+    if(ahead<=2)fill(i,direction)
+  }
+  return {start,warm,clear(){for(const i of cache.keys())drop(i)}}
 }
 let leaveLesson
 function lesson(onExit=null){
@@ -917,13 +933,12 @@ function lesson(onExit=null){
     controls(i)
     if(!onExit&&!focus.full()&&shown>=0&&reader.getBoundingClientRect().top<0)topOf(reader)
     if(i===shown){buffer.warm(i,direction);return}
-    buffer.trim(i,direction,shown)
     const p=pages[i]
     const waiting=()=>{note.textContent='正在加载第 '+p.number+' 页…'}
     if(shown<0)waiting()
     else timer=setTimeout(waiting,140)
     let image
-    try{image=await buffer.get(i)}
+    try{image=await buffer.start(i,direction,shown)}
     catch{
       if(request!==serial)return
       clearTimeout(timer)
